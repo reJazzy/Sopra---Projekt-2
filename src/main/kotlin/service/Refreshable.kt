@@ -1,5 +1,7 @@
 package service
 
+import entity.*
+
 /**
  * This interface provides a mechanism for the service layer classes to communicate
  * (usually to the GUI classes) that certain changes have been made to the entity
@@ -10,4 +12,44 @@ package service
  *
  * @see AbstractRefreshingService
  */
-interface Refreshable
+interface Refreshable {
+    /**
+     * TODO
+     */
+    fun refreshAfterGameStart() {}
+
+    /**
+     * TODO
+     */
+    fun refreshAfterSwitchTurn() {}
+
+    /**
+     * TODO
+     */
+    fun refreshAfterUndo() {}
+
+    /**
+     * TODO
+     */
+    fun refreshAfterRedo() {}
+
+    /**
+     * TODO
+     */
+    fun refreshAfterGameEnd(placementList: List<Player>) {}
+
+    /**
+     * TODO
+     */
+    fun refreshAfterSelectionTrackFilled() {}
+
+    /**
+     * TODO
+     */
+    fun refreshAfterTileChosen(chosenTile: Tile) {}
+
+    /**
+     * TODO
+     */
+    fun refreshAfterTilePlaced(chosenTile: Tile) {}
+}
