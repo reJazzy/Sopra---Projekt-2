@@ -6,6 +6,6 @@ import gui.NovaLunaApplication
  * Once the application is closed, it prints a message indicating the end of the application.
  */
 fun main() {
-    NovaLunaApplication().show()
+    NovaLunaApplication.show()
     println("Application ended. Goodbye")
 }
