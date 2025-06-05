@@ -19,14 +19,23 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     }
 
     /**
-     * TODO
+     * Allows the [Player] to save the current state of a game to continue it later.
+     * Therefore, the [NovaLunaGame.gameLog] and [NovaLunaGame.currentState] are saved to a save file.
+     * Deactivated in network mode.
+     *
+     *  @throws IllegalStateException if [NovaLunaGame] is null
      */
     fun saveGame() {
         // TODO
     }
 
     /**
-     * TODO
+     * Allows the [Player] to load a previous saved game.
+     * Therefore, the [NovaLunaGame.gameLog] and [NovaLunaGame.currentState] are loaded from a save file.
+     * Deactivated in network mode.
+     *
+     *  @throws IllegalStateException if [NovaLunaGame] is not null
+     *  @throws IllegalStateException if save file is empty
      */
     fun loadGame() {
         // TODO

@@ -90,14 +90,24 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
     }
 
     /**
-     * TODO
+     * Allows the [Player] to undo an action ([chooseTile] or [placeTile]).
+     * Therefore, the [NovaLunaGame.currentState] will be reduced by one, so it now points to the previous action
+     * in [NovaLunaGame.gameLog]. Deactivated in network mode.
+     *
+     *  @throws IllegalStateException if there is no action to undo
+     *  @throws IllegalStateException if [NovaLunaGame] is null
      */
     fun undo() {
         // TODO
     }
 
     /**
-     * TODO
+     * Allows the [Player] to redo an action ([chooseTile] or [placeTile]).
+     * Therefore, the [NovaLunaGame.currentState] will be increased by one, so it now points to the action,
+     * which was undone most recently. Deactivated in network mode.
+     *
+     * @throws IllegalStateException if there is no action to redo
+     * @throws IllegalStateException if [NovaLunaGame] is null
      */
     fun redo() {
         // TODO
