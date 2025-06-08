@@ -8,5 +8,5 @@ package entity
  */
 class MoonWheel(
     val slots: MutableList<Tile?>,
-    var meeplePosition: Int
+    var meeplePosition: Int = 0
 )

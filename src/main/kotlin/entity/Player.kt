@@ -13,7 +13,7 @@ package entity
  */
 class Player(
     val name: String,
-    var travelledDistance: Int,
+    var travelledDistance: Int = 0,
     var height: Int,
     val playerType: PlayerType,
     val playerColor: PlayerColor,
