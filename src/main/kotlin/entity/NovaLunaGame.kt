@@ -21,8 +21,4 @@ class NovaLunaGame(
     val moonWheel: MoonWheel,
     val drawPile: MutableList<Tile?> = mutableListOf(),
     val gameLog: GameLog = GameLog()
-) {
-    private fun setSimulationSpeed(speed : Int) {
-        simulationSpeed = speed
-    }
-}
+)
