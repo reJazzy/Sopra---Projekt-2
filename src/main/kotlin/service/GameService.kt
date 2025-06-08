@@ -77,74 +77,33 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     }
 
     /**
-     * @param player A list of names (Strings) specifying the playing order (the first one starts)
-     *
-     * Precondition:
-     * - No game must currently be running
-     * - The list size must match the number of existing players
-     *
-     * Postcondition:
-     * - The `height` property of each Player has been set according to the order
-     *
-     * @throws IllegalStateException If a game is already in progress
-     * @throws IllegalArgumentException If the list size does not match the number of players
-     * @throws IllegalArgumentException If a string is duplicated or does not match any player name
-     *
-     * @sample chooseOrder(listOf("Manuel", "Paula"))
-     */
-    fun chooseOrder(player: List<String>) {
-        // TODO
-    }
-
-    /**
-     * @param simulationSpeed An integer that can only be one of three specific values (e.g., 50, 100, 200)
-     *
-     * Precondition:
-     * - No game must currently be running
-     * - The simulation speed can only be set if at least one player has a PlayerType ending with ..._BOT
-     * - No other integer value besides the three defined ones may be passed
-     *
-     * Postcondition:
-     * - The simulation speed in NovaLunaGame has been set
-     *
-     * @throws IllegalStateException If a game is already in progress
-     * @throws IllegalStateException If no player is a bot
-     * @throws IllegalArgumentException If the simulationSpeed is not one of the predefined exact integers
-     *
-     * @sample setSimulationSpeed(100)
-     */
-    fun setSimulationSpeed(simulationSpeed: Int) {
-        // TODO
-    }
-
-    /**
      * @param isFirstGame Indicates whether this is the first game, which determines whether the tokens
      *  are reduced according to the rules and number of players
      *
      * Precondition:
-     * - No game must currently be running
+     * - There must be a game running
+     *   (only technically, because this methode should never be called in a truly running game)
      *
      * Postcondition:
-     * - The tokens have been set correctly
+     * - The tokens have been set correctly (if first: 3 player = 18, for 4 player = 16, otherwise 21)
      *
-     * @throws IllegalStateException If a game is already in progress
+     * @throws IllegalStateException If there is no game running
      *
-     * @sample chooseTokenAmount(true)
+     * @sample setTokenAmount(true)
      */
-    fun chooseTokenAmount(isFirstGame: Boolean) {
-        // TODO
-    }
+    fun setTokenAmount(isFirstGame: Boolean) {
+        val game = rootService.currentGame
+        // Precondition
+        check(game != null) {"There is no game running!"}
 
-    /**
-     * Creates a new [Player] with the given parameters.
-     *
-     * @param [playerName] the name of the player in form of a [String].
-     * @param [color] the [PlayerColor] of the player.
-     * @param [playerType] the [PlayerType] of the player that determines if the player is a bot, etc.
-     *
-     */
-    fun setPlayer(playerName: String, color: PlayerColor, playerType: PlayerType) {
-        // TODO
+        // Postcondition
+        if(isFirstGame) {
+            if (game.players.size == 4) {
+                game.tokenAmount = 16
+            } else if(game.players.size == 3) {
+                game.tokenAmount = 18
+            }
+        }
     }
 
     /**
@@ -154,11 +113,24 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * - a game is currently running.
      *
      * Postcondition:
+     * - determine the placement: 1. the least amount of token, 2. the least traveled distance (3. highest height)
      * - the currentGame in [rootService] is set to null
      *
      * @throws IllegalStateException if no game is currently running
      */
     fun endGame() {
-        // TODO
+        val game = rootService.currentGame
+        // Precondition
+        check(game != null) {"There is no game running!"}
+
+        val placement = game.players.sortedWith(
+            compareBy<Player> { it.playerTokens.size }
+                .thenBy { it.travelledDistance }
+                .thenByDescending { it.height }
+        )
+
+        rootService.currentGame = null
+
+        onAllRefreshables { refreshAfterGameEnd(placement) }
     }
 }
