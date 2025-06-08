@@ -15,10 +15,14 @@ package entity
 class NovaLunaGame(
     var currentPlayer: Int,
     var simulationSpeed: Int,
-    var tokenAmount: Int,
+    var tokenAmount : Int = 21,
     var currentState: Int,
     val players: MutableList<Player> = mutableListOf(),
     val moonWheel: MoonWheel,
     val drawPile: MutableList<Tile?> = mutableListOf(),
     val gameLog: GameLog = GameLog()
-)
+) {
+    private fun setSimulationSpeed(speed : Int) {
+        simulationSpeed = speed
+    }
+}
