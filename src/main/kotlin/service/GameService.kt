@@ -76,15 +76,16 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             val tileTask1 = tileInformation[3]
             val tileTask2 = tileInformation[4]
             val tileTask3 = tileInformation[5]
-            tilePile.add(createTile(tileId, tileColor, tileCost, tileTask1, tileTask2, tileTask3))
+            if(tileId != "ID") tilePile.add(createTile(tileId, tileColor, tileCost, tileTask1, tileTask2, tileTask3))
         }
         tilePile.shuffle()
 
         // Initializing the Moon Wheel.
         val moonWheelTiles: MutableList<Tile?> = mutableListOf()
         // 0 should be empty at start because it's always the starting meeplePosition
-        for (i in 1..11) {
-            moonWheelTiles.add(i, tilePile.removeLast())
+        moonWheelTiles.add(null)
+        for (i in 1..10) {
+            moonWheelTiles.add(tilePile.removeLast())
         }
         val moonWheel = MoonWheel(moonWheelTiles)
 
