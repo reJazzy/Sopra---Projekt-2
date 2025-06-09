@@ -124,7 +124,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         check(game != null) {"There is no game running!"}
 
         val placement = game.players.sortedWith(
-            compareBy<Player> { it.playerTokens.size }
+            compareBy<Player> { it.tokens }
                 .thenBy { it.travelledDistance }
                 .thenByDescending { it.height }
         )
