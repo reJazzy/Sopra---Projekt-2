@@ -1,6 +1,7 @@
 package service
 
 import entity.*
+import tools.aqua.bgw.util.Coordinate
 
 /**
  * This class provides functionality related to possible player actions.
@@ -12,19 +13,19 @@ import entity.*
 class PlayerActionService(private val rootService: RootService) : AbstractRefreshingService() {
 
     /**
-     *  Allows the [Player] to fill the 11 spaces where the [MoonWheel.meeplePosition] is not located with [Tile] from the [NovaLunaGame.drawPile],
-     *  when only one or two tiles are left on [MoonWheel.slots].
+     *  Allows the [Player] to fill the 11 spaces where the [MoonWheel.meeplePosition] is not located with [Tile]s from
+     *  the [NovaLunaGame.drawPile], when only one or two tiles are left on [MoonWheel.slots].
+     *  When the [NovaLunaGame.drawPile] has fewer [Tile]s than needed,
+     *  only the remaining [Tile]s are placed and slots can remain empty
      *  If the track is empty, it happens automatically.
      *
      *  Precondition:
      *  - 0-2 Tiles are left on [MoonWheel.slots]
      *  - [NovaLunaGame] is running
-     *  - [Player] to execute this, must be the [NovaLunaGame.currentPlayer]
-     *  - [NovaLunaGame.drawPile] is not empty
      *
      *  Postcondition:
-     *  - All needed [Tile]s are removed from the [NovaLunaGame.drawPile]
-     *  - [Tile]s are placed on the [MoonWheel.slots] until all slots are full
+     *  - All needed [Tile]s are removed from the [NovaLunaGame.drawPile] until the drawPile is empty
+     *  - All [Tile]s drawn are placed on the [MoonWheel.slots] until all slots are full or the drawPile is empty
      *
      *  @throws IllegalStateException when the preconditions are not fulfilled
      */
@@ -33,59 +34,48 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
     }
 
     /**
-     *  Allows the [Player] to choose the next three [Tile]s clockwise in front of the [MoonWheel.meeplePosition]
+     *  Allows the [Player] to choose one of the next three [Tile]s clockwise in front of the [MoonWheel.meeplePosition]
      *  Then the [Player]s Token is moved clockwise on the moon track as many spaces
      *  as the chosen [Tile.cost] indicates.
-     *  And then the [Player] is executing [placeTile]
-     *  If [NovaLunaGame.drawPile] is empty, execute [GameService.endGame]
      *
      *  Precondition:
      *  - [MoonWheel.slots] is not empty
-     *  - The executing [Player] is the [NovaLunaGame.currentPlayer]
      *  - [NovaLunaGame] is running
      *
      *  Postconditions:
-     *  - If [NovaLunaGame.drawPile] is empty, game ends
-     *  - Selected [Tile] of the next three tiles clockwise in front of the [MoonWheel.meeplePosition] is removed
-     *  - Selected [Tile] is placed onto [Player.playerTileBoard]
+     *  - [chosenSlot] is between 0-11, and it is only one to three slots behind the [MoonWheel.meeplePosition]
+     *  - Selected [Tile] from the next three tiles clockwise in front of the [MoonWheel.meeplePosition] is removed
      *  - [MoonWheel.meeplePosition] is placed at the selected tiles slot
      *  - [Player.travelledDistance] is increased by selected tiles distance to player token
-     *  - After all that [placeTile] is executed
      *
-     *  @return chosen tile
+     *  @param chosenSlot Specifies which of the first three [Tile]s is selected
      *
      *  @throws IllegalStateException if the Preconditions are not fulfilled
      *  @throws IllegalArgumentException if return is not a [Tile]
      */
-    fun chooseTile() : Tile {
+    fun chooseTile(chosenSlot: Int){
         // TODO
-        val test : Tile = Tile(5,5,null,null,null, TileColor.BLUE)
-        return test
     }
 
     /**
-     *  Allows the [Player] to place his [chosenTile] in [chosenTile] to exactly one [Tile]
+     *  Allows the [Player] to place his selected Tile to exactly one [Tile]
      *  horizontally or vertically adjacent to a tile in his [Player.playerTileBoard]
      *  Additionally checks if a [TileTask] is solved and placing a [Token] onto the [TileTask]
-     *  Additionally checks if the [Player.playerTokens] is zero, when yes [GameService.endGame] is executed
      *
-     *  @param chosenTile is a [Tile], that was chosen in [chosenTile] to place onto the [Player.playerTileBoard]
+     *  @param selectedPlace Indicates on which tile and on which side the [Tile] is placed
      *
      *  Precondition:
-     *  - [chosenTile] is a [Tile] and not null
-     *  - The executing [Player] is the [NovaLunaGame.currentPlayer]
      *  - [NovaLunaGame] is running
+     *  - [selectedPlace] must be horizontally or vertically to an adjacent tile and a [Tile] must not already be there
      *
      *  Postcondition:
-     *  - [chosenTile] is played into the [Player.playerTileBoard]
-     *  - Solved [TileTask] are marked and [Player.playerTokens] are reduced by amount of solved [TileTask]s
-     *  - If [Player.playerTokens] are zero, [GameService.endGame] is executed
+     *  - With [selectedPlace] a [Tile] is played into the [Player.playerTileBoard]
+     *  - Solved [TileTask] are marked and player tokens are reduced by amount of solved [TileTask]s
      *
-     *  @throws IllegalStateException if executing [Player] is the [NovaLunaGame.currentPlayer]
-     *  and [NovaLunaGame] is not null
-     *  @throws IllegalArgumentException if the [chosenTile] is not a [Tile] or null
+     *  @throws IllegalStateException [NovaLunaGame] is not null
+     *  @throws IllegalArgumentException [selectedPlace] is not valid
      */
-    fun placeTile(chosenTile: Tile) {
+    fun placeTile(selectedPlace : Map<Coordinate, Tile>) {
         // TODO
     }
 
