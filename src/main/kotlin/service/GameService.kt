@@ -76,7 +76,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             val tileTask1 = tileInformation[3]
             val tileTask2 = tileInformation[4]
             val tileTask3 = tileInformation[5]
-            if(tileId != "ID") tilePile.add(createTile(tileId, tileColor, tileCost, tileTask1, tileTask2, tileTask3))
+            if (tileId != "ID") tilePile.add(createTile(tileId, tileColor, tileCost, tileTask1, tileTask2, tileTask3))
         }
         tilePile.shuffle()
 
@@ -84,7 +84,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         val moonWheelTiles: MutableList<Tile?> = mutableListOf()
         // 0 should be empty at start because it's always the starting meeplePosition
         moonWheelTiles.add(null)
-        for (i in 1..10) {
+        repeat(11) {
             moonWheelTiles.add(tilePile.removeLast())
         }
         val moonWheel = MoonWheel(moonWheelTiles)
@@ -95,6 +95,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             currentState = 0, moonWheel = moonWheel
         )
         rootService.currentGame = game
+
+        tilePile.forEach { tile ->
+            game.drawPile.add(tile)
+        }
 
         // update token amount if firstGame is set to true and playerType if isNetwork is true.
         setTokenAmount(firstGame)
