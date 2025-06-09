@@ -7,4 +7,5 @@ package entity
  */
 data class TileTask(
     var isSolved: Boolean = false,
+    val tileDots: MutableList<TileColor> = mutableListOf()
 )
