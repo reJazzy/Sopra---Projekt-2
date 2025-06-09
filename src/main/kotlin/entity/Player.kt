@@ -1,5 +1,7 @@
 package entity
 
+import tools.aqua.bgw.util.Coordinate
+
 /**
  * Represents a player in the game.
  *
@@ -8,7 +10,7 @@ package entity
  * @property height The height of the player's token stack.
  * @property playerType The type of the player (i.e. bot or not).
  * @property playerColor The assigned / chosen color of the player.
- * @property playerTokens List of tokens the player has.
+ * @property tokens The amount of tokens the player has left.
  * @property playerTileBoard The personal board containing tiles collected by the player.
  */
 class Player(
@@ -17,6 +19,6 @@ class Player(
     var height: Int,
     val playerType: PlayerType,
     val playerColor: PlayerColor,
-    val playerTokens: MutableList<Token> = mutableListOf(),
-    val playerTileBoard: MutableList<Tile> = mutableListOf(),
+    val tokens: Int,
+    val playerTileBoard: Map<Coordinate, Tile> = mutableMapOf()
 )
