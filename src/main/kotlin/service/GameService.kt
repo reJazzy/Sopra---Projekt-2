@@ -1,6 +1,7 @@
 package service
 
 import entity.*
+import java.io.File
 
 /**
  * Service layer class that provides the logic for actions not directly related to a single player.
@@ -14,9 +15,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     /**
      * Creates [Player]s with the given list of names and starts a [NovaLunaGame]
      *
-     * Precondition:
+    Precondition:
      * - 2-4 player names have been entered
-     * - there is not already a game running.
+     * - [playerNames] and [playerColors] need to have the same size
+     * - there is not already a game running
      *
      * Postcondition:
      * - a new [NovaLunaGame] has been created and set in the [rootService].
@@ -26,16 +28,159 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * - it has been determined how many [Token]s each player should get.
      * - all [Player]s were correctly initialized.
      * - the starting order has been set or was randomized.
-     * - the simulation speed has been set if at least one player is a bot.
+     * - the simulation speed has been set.
      * - the game log has been initialized with all of our starting values.
+     *
+     *
+     * @param playerNames The names of the players.
+     * @param playerColors The colors of the players. playerNames[0] will get playerColor[0] and so on.
+     * @param firstGame if firstGame is set to true, Players will start with fewer tokens.
+     * @param orderIsRandom if orderIsRandom is true, the starting order will be randomized. Otherwise, the same order
+     *                      as playerNames and playerColors will be used.
+     * @param simulationSpeed the starting simulation speed.
+     * @param isNetwork if isNetwork is true, the players will be network players. Otherwise, local or bots.
      *
      * @return This function has no return value.
      *
      * @throws IllegalStateException if another game is already running.
      * @throws IllegalArgumentException if player number is not between 2 and 4.
+     * @throws IllegalArgumentException if we have a different amount of names and colors
      */
-    fun startGame(playerNames: List<String>) {
-        // TODO
+    fun startGame(
+        playerNames: List<String>, playerColors: List<PlayerColor>, firstGame: Boolean, orderIsRandom: Boolean,
+        simulationSpeed: Int, isNetwork: Boolean
+    ) {
+        require(playerNames.size in 2..4) { "Amount of players need to be in between 2-4" }
+        require((playerNames.size == playerColors.size)) { "Number of player names should be equal to colors" }
+
+        // Creating player objects with given names and colors. Height and playerType will be updated later.
+        val playerList: MutableList<Player> = mutableListOf()
+        for (i in playerNames.indices) {
+            val player = Player(
+                name = playerNames[i], playerColor = playerColors[i],
+                height = 0, playerType = PlayerType.LOCAL
+            )
+            playerList.add(player)
+        }
+
+        // Initializing tiles from given resource file.
+        val tilePile: MutableList<Tile> = mutableListOf()
+        val tileFile = File("src/main/resources/nl_tiles.csv")
+        tileFile.forEachLine { line ->
+            val tileInformation = line.split(",")
+            require(tileInformation.size == 6) { "Incorrect number of parameters detected in resource file." }
+
+            val tileId = tileInformation[0]
+            val tileColor = tileInformation[1]
+            val tileCost = tileInformation[2]
+            val tileTask1 = tileInformation[3]
+            val tileTask2 = tileInformation[4]
+            val tileTask3 = tileInformation[5]
+            tilePile.add(createTile(tileId, tileColor, tileCost, tileTask1, tileTask2, tileTask3))
+        }
+        tilePile.shuffle()
+
+        // Initializing the Moon Wheel.
+        val moonWheelTiles: MutableList<Tile?> = mutableListOf()
+        // 0 should be empty at start because it's always the starting meeplePosition
+        for (i in 1..11) {
+            moonWheelTiles.add(i, tilePile.removeLast())
+        }
+        val moonWheel = MoonWheel(moonWheelTiles)
+
+        // Initializing the game.
+        val game = NovaLunaGame(
+            players = playerList, currentPlayer = 0, simulationSpeed = simulationSpeed,
+            currentState = 0, moonWheel = moonWheel
+        )
+        rootService.currentGame = game
+
+        // update token amount if firstGame is set to true and playerType if isNetwork is true.
+        setTokenAmount(firstGame)
+        game.players.forEach { player ->
+            player.tokens = game.tokenAmount
+            if (isNetwork) {
+                player.playerType = PlayerType.NETWORK
+                // TODO Bot PlayerType
+            }
+        }
+
+        // determine the starting order and update the height variables
+        if (orderIsRandom) {
+            game.players.shuffle()
+        }
+        // highest height is the starting player
+        for (i in 0..3) {
+            game.players[i].height = 3 - 1
+        }
+
+        // TODO adding starting metadata to gameLog
+    }
+
+    /**
+     * Creates a tile from String parameters. Does all type conversions and error handling.
+     */
+    private fun createTile(
+        tileId: String, tileColor: String, tileCost: String, tileTask1: String,
+        tileTask2: String, tileTask3: String
+    ): Tile {
+        val id = tileId.toInt()
+        val color = when (tileColor) {
+            "cyan" -> TileColor.CYAN
+            "blue" -> TileColor.BLUE
+            "red" -> TileColor.RED
+            "yellow" -> TileColor.YELLOW
+            else -> null
+        }
+        checkNotNull(color) { "Not a supported tile color." }
+        val cost = tileCost.toInt()
+
+        val task1 = TileTask()
+        if (tileTask1 != "") {
+            tileTask1.toList().forEach { char ->
+                val taskColor = when (char) {
+                    'c' -> TileColor.CYAN
+                    'b' -> TileColor.BLUE
+                    'r' -> TileColor.RED
+                    'y' -> TileColor.YELLOW
+                    else -> null
+                }
+                checkNotNull(taskColor) { "Not a supported task color" }
+                task1.tileDots.add(taskColor)
+            }
+        } else task1.isSolved = true // unsure if empty tasks start as solved
+
+        val task2 = TileTask()
+        if (tileTask2 != "") {
+            tileTask2.toList().forEach { char ->
+                val taskColor = when (char) {
+                    'c' -> TileColor.CYAN
+                    'b' -> TileColor.BLUE
+                    'r' -> TileColor.RED
+                    'y' -> TileColor.YELLOW
+                    else -> null
+                }
+                checkNotNull(taskColor) { "Not a supported task color" }
+                task2.tileDots.add(taskColor)
+            }
+        } else task2.isSolved = true // unsure if empty tasks start as solved
+
+        val task3 = TileTask()
+        if (tileTask3 != "") {
+            tileTask3.toList().forEach { char ->
+                val taskColor = when (char) {
+                    'c' -> TileColor.CYAN
+                    'b' -> TileColor.BLUE
+                    'r' -> TileColor.RED
+                    'y' -> TileColor.YELLOW
+                    else -> null
+                }
+                checkNotNull(taskColor) { "Not a supported task color" }
+                task3.tileDots.add(taskColor)
+            }
+        } else task3.isSolved = true // unsure if empty tasks start as solved
+
+        return Tile(id, cost, task1, task2, task3, color)
     }
 
     /**
@@ -94,13 +239,13 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     fun setTokenAmount(isFirstGame: Boolean) {
         val game = rootService.currentGame
         // Precondition
-        check(game != null) {"There is no game running!"}
+        check(game != null) { "There is no game running!" }
 
         // Postcondition
-        if(isFirstGame) {
+        if (isFirstGame) {
             if (game.players.size == 4) {
                 game.tokenAmount = 16
-            } else if(game.players.size == 3) {
+            } else if (game.players.size == 3) {
                 game.tokenAmount = 18
             }
         }
@@ -121,7 +266,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     fun endGame() {
         val game = rootService.currentGame
         // Precondition
-        check(game != null) {"There is no game running!"}
+        check(game != null) { "There is no game running!" }
 
         val placement = game.players.sortedWith(
             compareBy<Player> { it.tokens }
