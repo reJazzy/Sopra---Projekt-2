@@ -116,7 +116,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
         // highest height is the starting player
         for (i in 0..3) {
-            game.players[i].height = 3 - 1
+            game.players[i].height = 3 - i
         }
 
         // TODO adding starting metadata to gameLog
