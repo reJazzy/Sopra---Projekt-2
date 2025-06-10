@@ -116,8 +116,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             game.players.shuffle()
         }
         // highest height is the starting player
-        for (i in 0..3) {
-            game.players[i].height = 3 - i
+        for (i in game.players.indices) {
+            game.players[i].height = game.players.size - 1 - i
         }
 
         // TODO adding starting metadata to gameLog
