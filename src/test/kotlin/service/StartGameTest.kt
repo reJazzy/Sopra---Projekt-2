@@ -17,9 +17,10 @@ class StartGameTest {
     fun testNormalGame() {
         val playerNames = listOf("Elias", "Jesse", "Lisa", "Marcel")
         val playerColors = listOf(PlayerColor.BLUE, PlayerColor.BLACK, PlayerColor.ORANGE, PlayerColor.WHITE)
+        val playerBotTypes = listOf(0,0,0,0)
         rootService = RootService()
         rootService.gameService.startGame(
-            playerNames = playerNames, playerColors = playerColors, firstGame = false,
+            playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = false,
             orderIsRandom = false, simulationSpeed = 50, isNetwork = false
         )
 
@@ -29,7 +30,7 @@ class StartGameTest {
         // check if draw pile has the correct amount of tiles
         assertEquals(57, currentGame.drawPile.size)
 
-        // check if moon wheel has the correct amount of tiles and the meeple positon does not contain a tile.
+        // check if moon wheel has the correct amount of tiles and the meeple position does not contain a tile.
         assertEquals(12, currentGame.moonWheel.slots.size)
         assertNull(currentGame.moonWheel.slots[currentGame.moonWheel.meeplePosition])
 

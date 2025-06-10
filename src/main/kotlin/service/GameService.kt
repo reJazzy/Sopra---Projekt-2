@@ -34,6 +34,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      *
      * @param playerNames The names of the players.
      * @param playerColors The colors of the players. playerNames[0] will get playerColor[0] and so on.
+     * @param playerBotType A list of integers to determine bot type of the players: 0-> no bot, 1-> random, 2-> hard
      * @param firstGame if firstGame is set to true, Players will start with fewer tokens.
      * @param orderIsRandom if orderIsRandom is true, the starting order will be randomized. Otherwise, the same order
      *                      as playerNames and playerColors will be used.
@@ -44,14 +45,15 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      *
      * @throws IllegalStateException if another game is already running.
      * @throws IllegalArgumentException if player number is not between 2 and 4.
-     * @throws IllegalArgumentException if we have a different amount of names and colors
+     * @throws IllegalArgumentException if we have a different amount of names, colors and bot types
      */
     fun startGame(
-        playerNames: List<String>, playerColors: List<PlayerColor>, firstGame: Boolean, orderIsRandom: Boolean,
-        simulationSpeed: Int, isNetwork: Boolean
+        playerNames: List<String>, playerColors: List<PlayerColor>, playerBotType: List<Int>, firstGame: Boolean,
+        orderIsRandom: Boolean, simulationSpeed: Int, isNetwork: Boolean
     ) {
         require(playerNames.size in 2..4) { "Amount of players need to be in between 2-4" }
         require((playerNames.size == playerColors.size)) { "Number of player names should be equal to colors" }
+        require((playerNames.size == playerBotType.size)) { "Number of player names should be equal to bot types" }
 
         // Creating player objects with given names and colors. Height and playerType will be updated later.
         val playerList: MutableList<Player> = mutableListOf()
@@ -100,14 +102,13 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             game.drawPile.add(tile)
         }
 
-        // update token amount if firstGame is set to true and playerType if isNetwork is true.
+        // update token amount and playerType for each player.
         setTokenAmount(firstGame)
-        game.players.forEach { player ->
-            player.tokens = game.tokenAmount
-            if (isNetwork) {
-                player.playerType = PlayerType.NETWORK
-                // TODO Bot PlayerType
-            }
+        for (i in game.players.indices) {
+            game.players[i].tokens = game.tokenAmount
+            if (playerBotType[i] == 1) game.players[i].playerType = PlayerType.RANDOM_BOT
+            else if (playerBotType[i] == 2) game.players[i].playerType = PlayerType.HARD_BOT
+            else if (isNetwork) game.players[i].playerType = PlayerType.NETWORK
         }
 
         // determine the starting order and update the height variables
