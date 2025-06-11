@@ -49,7 +49,7 @@ class StartGameTest {
 
         // check for correct amount of tokens
         currentGame.players.forEach { player ->
-            assertEquals(21, player.tokens)
+            assertEquals(20, player.tokens)
         }
 
         // check that all players are local
@@ -104,7 +104,7 @@ class StartGameTest {
 
         // check for correct amount of tokens
         currentGame.players.forEach { player ->
-            assertEquals(21, player.tokens)
+            assertEquals(20, player.tokens)
         }
 
         // check that all players have the intended playerTypes
@@ -155,7 +155,7 @@ class StartGameTest {
 
         // check for correct amount of tokens
         currentGame.players.forEach { player ->
-            assertEquals(21, player.tokens)
+            assertEquals(20, player.tokens)
         }
 
         // check that all players are local
@@ -205,7 +205,7 @@ class StartGameTest {
 
         // check for correct amount of tokens
         currentGame.players.forEach { player ->
-            assertEquals(21, player.tokens)
+            assertEquals(20, player.tokens)
         }
 
         // check that all players are local
@@ -254,7 +254,7 @@ class StartGameTest {
 
         // check for correct amount of tokens
         currentGame.players.forEach { player ->
-            assertEquals(21, player.tokens)
+            assertEquals(20, player.tokens)
         }
 
         // check that all players are local
@@ -304,7 +304,7 @@ class StartGameTest {
 
         // check for correct amount of tokens
         currentGame.players.forEach { player ->
-            assertEquals(18, player.tokens)
+            assertEquals(17, player.tokens)
         }
 
         // check that all players are local
@@ -357,7 +357,7 @@ class StartGameTest {
 
         // check for correct amount of tokens
         currentGame.players.forEach { player ->
-            assertEquals(16, player.tokens)
+            assertEquals(15, player.tokens)
         }
 
         // check that all players are local

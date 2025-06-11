@@ -105,7 +105,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // update token amount and playerType for each player.
         setTokenAmount(firstGame)
         for (i in game.players.indices) {
-            game.players[i].tokens = game.tokenAmount
+            // -1 because one token is placed on the moon wheel.
+            game.players[i].tokens = game.tokenAmount - 1
             if (playerBotType[i] == 1) game.players[i].playerType = PlayerType.RANDOM_BOT
             else if (playerBotType[i] == 2) game.players[i].playerType = PlayerType.HARD_BOT
             else if (isNetwork) game.players[i].playerType = PlayerType.NETWORK
