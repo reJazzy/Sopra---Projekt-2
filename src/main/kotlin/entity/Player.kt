@@ -17,8 +17,8 @@ class Player(
     val name: String,
     var travelledDistance: Int = 0,
     var height: Int,
-    val playerType: PlayerType,
+    var playerType: PlayerType,
     val playerColor: PlayerColor,
-    val tokens: Int,
+    var tokens: Int = 21,
     val playerTileBoard: Map<Coordinate, Tile> = mutableMapOf()
 )
