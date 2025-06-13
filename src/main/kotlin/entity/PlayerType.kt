@@ -1,7 +1,7 @@
 package entity
 
 /**
- * Enum representing the type of a player.
+ * Enum representing the type of player.
  */
 enum class PlayerType {
     NETWORK,
