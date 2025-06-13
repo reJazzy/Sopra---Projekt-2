@@ -25,7 +25,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * - a [MoonWheel] was created and the Meeple was placed.
      * - a draw pile with all 68 tiles was created.
      * - 11 tiles were put from the draw pile onto the [MoonWheel] slots.
-     * - it has been determined how many [Token]s each player should get.
+     * - it has been determined how many [Player.tokens] each player should get.
      * - all [Player]s were correctly initialized.
      * - the starting order has been set or was randomized.
      * - the simulation speed has been set.
@@ -217,16 +217,16 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * Switches control to the next player and checks for endGame Conditions
      *
      * Precondition:
-     * - a [entity.NovaLunaGame] is currently running.
+     * - a [NovaLunaGame] is currently running.
      *
      * Postcondition:
-     * - if the [entity.MoonWheel.slots] is empty -> fill the track
-     * - if A endGame Condition is triggered, [endGame] will be called
-     *  1. if the [entity.NovaLunaGame.drawPile] and [entity.MoonWheel.slots] is empty => endGame call
-     *  2. if a player has played all his [entity.Player.tokens] is 0 (all tokens are played)
-     * - if no endGame Condition is triggered =>
-     *  set the [entity.NovaLunaGame.currentPlayer] to the player with the lowest [entity.Player.travelledDistance]
-     *  => if the travelled distance is equal to another player, the player with the highest [entity.Player.height] is
+     * - if the [MoonWheel.slots] is empty -> fill the track
+     * - if a endGame condition is triggered, [endGame] will be called
+     *  1. if the [NovaLunaGame.drawPile] and [entity.MoonWheel.slots] are empty => endGame
+     *  2. if a player has no [Player.tokens] left => endGame
+     * - if no endGame condition is fulfilled =>
+     *  set the [NovaLunaGame.currentPlayer] to the player with the lowest [Player.travelledDistance]
+     *  => if the travelled distance is equal to another player, the player with the highest [Player.height] is
      *      the current player
      *
      * @throws IllegalStateException if no game is currently running.
@@ -236,26 +236,18 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     }
 
     /**
+     * Updates [NovaLunaGame.tokenAmount] if [isFirstGame] is true.
+     * Sets the tokens according to amount of players (3 players = 18, 4 players = 16, otherwise 21 tokens)
+     *
      * @param isFirstGame Indicates whether this is the first game, which determines whether the tokens
      *  are reduced according to the rules and number of players
      *
-     * Precondition:
-     * - There must be a game running
-     *   (only technically, because this methode should never be called in a truly running game)
-     *
-     * Postcondition:
-     * - The tokens have been set correctly (if first: 3 player = 18, for 4 player = 16, otherwise 21)
-     *
      * @throws IllegalStateException If there is no game running
-     *
-     * @sample setTokenAmount(true)
      */
-    fun setTokenAmount(isFirstGame: Boolean) {
+    private fun setTokenAmount(isFirstGame: Boolean) {
         val game = rootService.currentGame
-        // Precondition
         check(game != null) { "There is no game running!" }
 
-        // Postcondition
         if (isFirstGame) {
             if (game.players.size == 4) {
                 game.tokenAmount = 16

@@ -13,76 +13,81 @@ import tools.aqua.bgw.util.Coordinate
 class PlayerActionService(private val rootService: RootService) : AbstractRefreshingService() {
 
     /**
-     *  Allows the [Player] to fill the 11 spaces where the [MoonWheel.meeplePosition] is not located with [Tile]s from
-     *  the [NovaLunaGame.drawPile], when only one or two tiles are left on [MoonWheel.slots].
+     *  Allows the [Player] to fill up to 11 free spaces on the [MoonWheel] with [Tile]s from
+     *  the [NovaLunaGame.drawPile]. The [MoonWheel.meeplePosition] should not be filled.
+     *  This can only be executed when 0-2 tiles are left on the wheel.
      *  When the [NovaLunaGame.drawPile] has fewer [Tile]s than needed,
-     *  only the remaining [Tile]s are placed and slots can remain empty
-     *  If the track is empty, it happens automatically.
+     *  the [MoonWheel] will be filled as much as possible. Remaining slots will remain empty.
      *
      *  Precondition:
      *  - 0-2 Tiles are left on [MoonWheel.slots]
      *  - [NovaLunaGame] is running
      *
      *  Postcondition:
-     *  - All needed [Tile]s are removed from the [NovaLunaGame.drawPile] until the drawPile is empty
+     *  - All needed [Tile]s are removed from the [NovaLunaGame.drawPile]
      *  - All [Tile]s drawn are placed on the [MoonWheel.slots] until all slots are full or the drawPile is empty
      *
-     *  @throws IllegalStateException when the preconditions are not fulfilled
+     * @throws IllegalArgumentException when more than 2 tiles are left on the Moon Wheel.
+     * @throws IllegalStateException when no game is currently running.
      */
     fun fillSelectionTrack() {
         // TODO
     }
 
     /**
-     *  Allows the [Player] to choose one of the next three [Tile]s clockwise in front of the [MoonWheel.meeplePosition]
+     *  Allows the [Player] to choose one of the next three Tiles clockwise in front of the [MoonWheel.meeplePosition]
      *  Then the [Player]s Token is moved clockwise on the moon track as many spaces
-     *  as the chosen [Tile.cost] indicates.
+     *  as the chosen Tile's cost indicates.
      *
      *  Precondition:
      *  - [MoonWheel.slots] is not empty
      *  - [NovaLunaGame] is running
      *
      *  Postconditions:
-     *  - [chosenSlot] is between 0-11, and it is only one to three slots behind the [MoonWheel.meeplePosition]
-     *  - Selected [Tile] from the next three tiles clockwise in front of the [MoonWheel.meeplePosition] is removed
-     *  - [MoonWheel.meeplePosition] is placed at the selected tiles slot
-     *  - [Player.travelledDistance] is increased by selected tiles distance to player token
+     *  - The valid tile at [chosenSlot] was removed from the Moon Wheel.
+     *  - [MoonWheel.meeplePosition] was moved to [chosenSlot]
+     *  - [Player.travelledDistance] was increased by the cost of the tile that was in the [chosenSlot] position.
      *
-     *  @param chosenSlot Specifies which of the first three [Tile]s is selected
+     *  @param chosenSlot The index in [MoonWheel.slots] of the Tile the player wants to choose.
      *
      *  @throws IllegalStateException if the Preconditions are not fulfilled
-     *  @throws IllegalArgumentException if return is not a [Tile]
      */
-    fun chooseTile(chosenSlot: Int){
+    fun chooseTile(chosenSlot: Int) {
         // TODO
     }
 
     /**
-     *  Allows the [Player] to place his selected Tile to exactly one [Tile]
-     *  horizontally or vertically adjacent to a tile in his [Player.playerTileBoard]
-     *  Additionally checks if a [TileTask] is solved and placing a [Token] onto the [TileTask]
-     *
-     *  @param selectedPlace Indicates on which tile and on which side the [Tile] is placed
+     *  Allows the [Player] to place a Tile horizontally or vertically adjacent to
+     *  another tile in his [Player.playerTileBoard].
+     *  Additionally, checks if a [TileTask] is solved and if it is subtracting a token from [Player.tokens] and
+     *  setting the [TileTask.isSolved] attribute to true.
      *
      *  Precondition:
      *  - [NovaLunaGame] is running
-     *  - [selectedPlace] must be horizontally or vertically to an adjacent tile and a [Tile] must not already be there
+     *  - [selectedPlace] must be horizontally or vertically to an adjacent tile (or the first tile placed)
+     *      and a [Tile] must not already be there
      *
      *  Postcondition:
-     *  - With [selectedPlace] a [Tile] is played into the [Player.playerTileBoard]
+     *  - [selectedTile] was placed into the [Player.playerTileBoard] at the specified coordinates [selectedPlace]
      *  - Solved [TileTask] are marked and player tokens are reduced by amount of solved [TileTask]s
      *
-     *  @throws IllegalStateException [NovaLunaGame] is not null
-     *  @throws IllegalArgumentException [selectedPlace] is not valid
+     *  @param selectedPlace The coordinates where the tile should be placed.
+     *  @param selectedTile The tile that should be placed.
+     *
+     *  @throws IllegalStateException When no game is currently running
+     *  @throws IllegalArgumentException When the [selectedPlace] is already occupied by another tile.
+     *  @throws IllegalArgumentException When no other tiles are adjacent to [selectedPlace],
+     *  unless the [Player.playerTileBoard] is completely empty before.
      */
-    fun placeTile(selectedPlace : Map<Coordinate, Tile>) {
+    fun placeTile(selectedPlace: Coordinate, selectedTile: Tile) {
         // TODO
     }
 
     /**
-     * Allows the [Player] to undo an action ([chooseTile] or [placeTile]).
-     * Therefore, the [NovaLunaGame.currentState] will be reduced by one, so it now points to the previous action
-     * in [NovaLunaGame.gameLog]. Deactivated in network mode.
+     * Allows the [Player] to their turn.
+     * [NovaLunaGame.currentState] will be reduced by one, so it now points
+     *  to the previous turn in [NovaLunaGame.gameLog].
+     *  Deactivated in network mode.
      *
      *  @throws IllegalStateException if there is no action to undo
      *  @throws IllegalStateException if [NovaLunaGame] is null
@@ -92,9 +97,10 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
     }
 
     /**
-     * Allows the [Player] to redo an action ([chooseTile] or [placeTile]).
-     * Therefore, the [NovaLunaGame.currentState] will be increased by one, so it now points to the action,
-     * which was undone most recently. Deactivated in network mode.
+     * Allows the [Player] to a turn that was previously undone by undo().
+     * [NovaLunaGame.currentState] will be increased by one, so it now points to the previously undone turn
+     * in the [NovaLunaGame.gameLog].
+     * Deactivated in network mode.
      *
      * @throws IllegalStateException if there is no action to redo
      * @throws IllegalStateException if [NovaLunaGame] is null
