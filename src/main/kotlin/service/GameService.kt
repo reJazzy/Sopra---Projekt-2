@@ -214,13 +214,20 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     }
 
     /**
-     * Switches control to the next player.
+     * Switches control to the next player and checks for endGame Conditions
      *
      * Precondition:
-     * - a game is currently running.
+     * - a [entity.NovaLunaGame] is currently running.
      *
      * Postcondition:
-     * - the control has been switched to the next player.
+     * - if the [entity.MoonWheel.slots] is empty -> fill the track
+     * - if A endGame Condition is triggered, [endGame] will be called
+     *  1. if the [entity.NovaLunaGame.drawPile] and [entity.MoonWheel.slots] is empty => endGame call
+     *  2. if a player has played all his [entity.Player.tokens] is 0 (all tokens are played)
+     * - if no endGame Condition is triggered =>
+     *  set the [entity.NovaLunaGame.currentPlayer] to the player with the lowest [entity.Player.travelledDistance]
+     *  => if the travelled distance is equal to another player, the player with the highest [entity.Player.height] is
+     *      the current player
      *
      * @throws IllegalStateException if no game is currently running.
      */
