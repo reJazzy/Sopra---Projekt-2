@@ -1,6 +1,6 @@
 package gui
 
-import entity.*
+import entity.Player
 import service.RootService
 import service.Refreshable
 
@@ -22,31 +22,37 @@ object NovaLunaApplication : BoardGameApplication("Nova Luna", windowMode = Wind
     /**
      * The scenes displayed in the application.
      */
-    private val mainMenuScene = NovaLunaMainMenuScene(rootService)
-    private val setGameScene = NovaLunaSetGameScene(rootService)
-    private val gameScene = NovaLunaGameScene(rootService)
-    private val finishedMenuScene = NovaLunaFinishedMenuScene(rootService)
+    private val selectGameModeMenuScene = SelectGameModeMenuScene(rootService)
+    private val hostMenuScene = HostMenuScene(rootService)
+    private val joinMenuScene = JoinMenuScene(rootService)
+    private val localMenuScene1 = LocalMenuScene1(rootService)
+    private val localMenuScene2 = LocalMenuScene2(rootService)
+    private val gameScene = GameScene(rootService)
+    private val finishedMenuScene = FinishedMenuScene(rootService)
 
     /**
      * Initializes the application by loading fonts, adding refreshables and setting the initial scene.
      */
     init {
-        // Load the "Staatliches" and "JetBrains Mono" fonts from the resources (-> MauMau example)
-        loadFont("Staatliches-Regular.ttf", "Staatliches", Font.FontWeight.NORMAL)
-        loadFont("JetBrainsMono-ExtraBold.ttf", "JetBrains Mono ExtraBold", Font.FontWeight.EXTRA_BOLD)
+        // Load font from resources
+        loadFont("JustMeAgainDownHere-Regular.ttf", "Just Me Again Down Here",
+            Font.FontWeight.NORMAL)
 
         // Register refreshables for the application and every scene
         rootService.addRefreshables(
             this,
-            mainMenuScene,
-            setGameScene,
+            selectGameModeMenuScene,
+            hostMenuScene,
+            joinMenuScene,
+            localMenuScene1,
+            localMenuScene2,
             gameScene,
-            finishedMenuScene,
+            finishedMenuScene
         )
 
         // Set the initial scene to the title menu scene
         this.showGameScene(gameScene)
-        this.showMenuScene(mainMenuScene)
+        this.showMenuScene(selectGameModeMenuScene)
     }
 
     /**
@@ -55,7 +61,7 @@ object NovaLunaApplication : BoardGameApplication("Nova Luna", windowMode = Wind
      */
     override fun refreshAfterGameStart() {
         hideMenuScene(0)
-        showGameScene(gui.NovaLunaApplication.gameScene)
+        showGameScene(gameScene)
     }
 
     /**
@@ -65,6 +71,7 @@ object NovaLunaApplication : BoardGameApplication("Nova Luna", windowMode = Wind
      * @param [placementList] The final player placement consisting of names and scores.
      */
     override fun refreshAfterGameEnd(placementList: List<Player>) {
-        showMenuScene(gui.NovaLunaApplication.finishedMenuScene)
+        showMenuScene(finishedMenuScene)
     }
+
 }

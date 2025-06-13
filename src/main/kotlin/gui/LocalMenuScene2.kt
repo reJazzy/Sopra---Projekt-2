@@ -1,0 +1,254 @@
+package gui
+
+import entity.PlayerColor
+import entity.PlayerType
+import service.Refreshable
+import service.RootService
+
+import tools.aqua.bgw.core.MenuScene
+import tools.aqua.bgw.visual.ImageVisual
+import tools.aqua.bgw.components.uicomponents.Button
+import tools.aqua.bgw.components.uicomponents.Label
+import tools.aqua.bgw.util.Font
+import tools.aqua.bgw.core.Color
+import tools.aqua.bgw.core.Alignment
+import tools.aqua.bgw.components.uicomponents.TextField
+import tools.aqua.bgw.components.uicomponents.UIComponent
+import tools.aqua.bgw.components.layoutviews.Pane
+
+/**
+ * [MenuScene] that is displayed after selecting to play a new (local) game in the previous menu. It includes a button
+ * ("back") to return to the first "local game menu" and two buttons to start the game (by either starting with the
+ * displayed player order or a random one). It includes 2 fields for players to add their names and choose their player
+ * type and color. It also includes a button that adds one player at a time (a maximum of two players can be added).
+ *
+ * @param rootService The [RootService] that manages the game state.
+ */
+class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width = 1920, height = 1080), Refreshable {
+
+    // Pane (used for add / remove player)
+    private val contentPane = Pane<UIComponent>(
+        width = 1920, height = 1080,
+        visual = ImageVisual("background.jpg", width = 1920, height = 1080)
+    )
+
+    // Title of the scene
+    private val localMenuSceneTitle = Label(
+        text = "Set Up To 4 Players",
+        posX = 550, posY = 54,
+        width = 864, height = 192,
+        alignment = Alignment.CENTER,
+        font = Font(size = 128, Color("#A2B3F6"), "Just Me Again Down Here")
+    )
+
+    // Button to return to the previous menu
+    private val backButton = Button(
+        posX = 276, posY = 860,
+        width = 346, height = 114,
+        visual = ImageVisual("hostMenuScene/backButton.png")
+    ).apply {
+        onMouseClicked = {
+            NovaLunaApplication.showMenuScene(LocalMenuScene1(rootService))
+        }
+    }
+
+    // Button to start with displayed order
+    private val startWithDisplayedOrderButton = Button(
+        posX = 711, posY = 860,
+        width = 498, height = 114,
+        visual = ImageVisual("hostMenuScene/startWithDisplayedOrderButton.png")
+    ).apply {
+        onMouseClicked = {
+//            val data = collectPlayerData()
+//            if(data !=null){
+//                val (names, colors, bots) = data
+//                rootService.gameService.startGame(
+//                    playerNames = names,
+//                    playerColors = colors,
+//                    playerBotType = bots,
+//                    firstGame = true,
+//                    orderIsRandom = false,
+//                    simulationSpeed = 1, // 1 because the player can set the simulation speed in the game scene
+//                    isNetwork = false
+//                )
+//                NovaLunaApplication.showGameScene(GameScene(rootService))
+//            } else {
+//                println("Check names and colors!")
+//            }
+        }
+    }
+
+    // Button to start with random order
+    private val startWithRandomOrderButton = Button(
+        posX = 1298, posY = 860,
+        width = 498, height = 114,
+        visual = ImageVisual("hostMenuScene/startWithRandomOrderButton.png")
+    ).apply {
+        onMouseClicked = {
+//            val data = collectPlayerData()
+//            if(data !=null){
+//                val (names, colors, bots) = data
+//                rootService.gameService.startGame(
+//                    playerNames = names,
+//                    playerColors = colors,
+//                    playerBotType = bots,
+//                    firstGame = true,
+//                    orderIsRandom = true,
+//                    simulationSpeed = 1, // see above
+//                    isNetwork = false
+//                )
+//                NovaLunaApplication.showGameScene(GameScene(rootService))
+//            } else {
+//                println("Check names and colors!")
+//            }
+        }
+    }
+
+    // Add-Button
+    private val playerAdd = Button(
+        posX = 938, posY = 551 - 2 * 114,
+        width = 44, height = 44,
+        visual = ImageVisual("localMenuScene2/addSymbol.png")
+    ).apply {
+        onMouseClicked = {
+            addPlayer()
+        }
+    }
+
+    // Lists (easier for adding players (-> MauMau))
+    private val playerInputs = mutableListOf<TextField>()
+    private val botButtons = mutableListOf<Button>()
+    private val colorButtons = mutableListOf<Button>()
+    private val botIndices = mutableListOf<Int>()
+    private val colorIndices = mutableListOf<Int>()
+
+    // Initialise the scene with all its components (and two player inputs per default)
+    init {
+        contentPane.addAll(localMenuSceneTitle, backButton, startWithDisplayedOrderButton,
+            startWithRandomOrderButton, playerAdd)
+
+        addPlayer()
+        addPlayer()
+
+        addComponents(contentPane)
+    }
+
+    /**
+     * Function to add a player and the components to enter the name, select bot and color
+     */
+    private fun addPlayer() {
+        if (playerInputs.size >= 4) return
+        val index = playerInputs.size
+
+        // Enter name
+        val nameInput = TextField(
+            prompt = "Enter Name",
+            posX = 787, posY = 288 + index * 114,
+            width = 346, height = 114,
+            font = Font(size = 48, Color("#FFFFFFF"), "Just Me Again Down Here"),
+            visual = ImageVisual("hostMenuScene/blankBox.png")
+        )
+
+        // Select player mode
+        val botButton = Button(
+            posX = 674, posY = 288 + index * 114 + 14,
+            width = 85, height = 85,
+            visual = ImageVisual("hostMenuScene/player.png")
+        ).apply {
+            onMouseClicked = {
+                selectPlayerMode(index)
+            }
+        }
+
+        // Select player color
+        val colorButton = Button(
+            posX = 1158, posY = 320 + index * 114 + 4,
+            width = 70, height = 70,
+            visual = ImageVisual("gameScene/whiteToken.png")
+        ).apply {
+            onMouseClicked = {
+                selectPlayerColor(index)
+            }
+        }
+
+        playerInputs.add(nameInput)
+        botButtons.add(botButton)
+        colorButtons.add(colorButton)
+        botIndices.add(0)
+        colorIndices.add(0)
+
+        contentPane.addAll(nameInput, botButton, colorButton)
+
+        playerAdd.posY += 114
+
+        // Remove button after fourth player has been added
+        if (playerInputs.size >= 4) {
+            contentPane.remove(playerAdd)
+        }
+    }
+
+    /**
+     * Function to select player mode by clicking and changing between three icons
+     */
+    private fun selectPlayerMode(index: Int) {
+        val playerModes = listOf(
+            PlayerType.LOCAL,
+            PlayerType.RANDOM_BOT,
+            PlayerType.HARD_BOT
+        )
+
+        val playerModeImages = mapOf(
+            PlayerType.LOCAL to "hostMenuScene/player.png",
+            PlayerType.RANDOM_BOT to "hostMenuScene/randomBot.png",
+            PlayerType.HARD_BOT to "hostMenuScene/hardBot.png"
+        )
+
+        botIndices[index] = (botIndices[index] + 1) % playerModes.size
+        botButtons[index].visual = ImageVisual(playerModeImages.getValue(playerModes[botIndices[index]]))
+    }
+
+    /**
+     * Function to select player color by clicking and changing between four player tokens
+     */
+    private fun selectPlayerColor(index: Int) {
+        val availableColors = listOf(
+            PlayerColor.BLACK,
+            PlayerColor.ORANGE,
+            PlayerColor.WHITE,
+            PlayerColor.BLUE
+        )
+
+        val colorImages = mapOf(
+            PlayerColor.BLACK to "gameScene/blackToken.png",
+            PlayerColor.ORANGE to "gameScene/orangeToken.png",
+            PlayerColor.WHITE to "gameScene/whiteToken.png",
+            PlayerColor.BLUE to "gameScene/blueToken.png"
+        )
+
+        colorIndices[index] = (colorIndices[index] + 1) % availableColors.size
+        colorButtons[index].visual = ImageVisual(colorImages.getValue(availableColors[colorIndices[index]]))
+    }
+
+    /**
+     * Function to get the relevant data for the game set up (start buttons with or without random order)
+     */
+    private fun collectPlayerData(): Triple<List<String>, List<PlayerColor>, List<Int>>? {
+        val names = playerInputs.map { it.text.trim() }
+        val colors = colorIndices.map {
+            listOf(
+                PlayerColor.BLACK,
+                PlayerColor.ORANGE,
+                PlayerColor.WHITE,
+                PlayerColor.BLUE
+            )[it]
+        }
+        val botTypes = botIndices.toList()
+
+        // No blank names and no redundant color selection
+        if (names.any { it.isBlank() }) return null
+        if (colors.toSet().size < colors.size) return null
+
+        return Triple(names, colors, botTypes)
+    }
+
+}
