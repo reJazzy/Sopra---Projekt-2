@@ -122,6 +122,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         // TODO adding starting metadata to gameLog
+
+        onAllRefreshables {
+            refreshAfterGameStart()
+        }
     }
 
     /**

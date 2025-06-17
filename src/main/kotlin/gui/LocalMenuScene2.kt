@@ -59,22 +59,21 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         visual = ImageVisual("hostMenuScene/startWithDisplayedOrderButton.png")
     ).apply {
         onMouseClicked = {
-//            val data = collectPlayerData()
-//            if(data !=null){
-//                val (names, colors, bots) = data
-//                rootService.gameService.startGame(
-//                    playerNames = names,
-//                    playerColors = colors,
-//                    playerBotType = bots,
-//                    firstGame = true,
-//                    orderIsRandom = false,
-//                    simulationSpeed = 1, // 1 because the player can set the simulation speed in the game scene
-//                    isNetwork = false
-//                )
-//                NovaLunaApplication.showGameScene(GameScene(rootService))
-//            } else {
-//                println("Check names and colors!")
-//            }
+            val data = collectPlayerData()
+            if(data !=null){
+                val (names, colors, bots) = data
+                rootService.gameService.startGame(
+                    playerNames = names,
+                    playerColors = colors,
+                    playerBotType = bots,
+                    firstGame = true,
+                    orderIsRandom = false,
+                    simulationSpeed = 1, // 1 because the player can set the simulation speed in the game scene
+                    isNetwork = false
+                )
+            } else {
+                println("Check names and colors!")
+            }
         }
     }
 
@@ -85,22 +84,21 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         visual = ImageVisual("hostMenuScene/startWithRandomOrderButton.png")
     ).apply {
         onMouseClicked = {
-//            val data = collectPlayerData()
-//            if(data !=null){
-//                val (names, colors, bots) = data
-//                rootService.gameService.startGame(
-//                    playerNames = names,
-//                    playerColors = colors,
-//                    playerBotType = bots,
-//                    firstGame = true,
-//                    orderIsRandom = true,
-//                    simulationSpeed = 1, // see above
-//                    isNetwork = false
-//                )
-//                NovaLunaApplication.showGameScene(GameScene(rootService))
-//            } else {
-//                println("Check names and colors!")
-//            }
+            val data = collectPlayerData()
+            if(data !=null){
+                val (names, colors, bots) = data
+                rootService.gameService.startGame(
+                    playerNames = names,
+                    playerColors = colors,
+                    playerBotType = bots,
+                    firstGame = true,
+                    orderIsRandom = true,
+                    simulationSpeed = 1, // see above
+                    isNetwork = false
+                )
+            } else {
+                println("Check names and colors!")
+            }
         }
     }
 
