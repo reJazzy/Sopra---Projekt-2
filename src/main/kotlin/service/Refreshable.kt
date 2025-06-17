@@ -1,6 +1,7 @@
 package service
 
-import entity.*
+import entity.Player
+import entity.Tile
 
 /**
  * This interface provides a mechanism for the service layer classes to communicate
@@ -14,42 +15,48 @@ import entity.*
  */
 interface Refreshable {
     /**
-     * TODO
+     * Called after a new game has started to display the game setup.
      */
     fun refreshAfterGameStart() {}
 
     /**
-     * TODO
+     * Called after a player has switched turns to display the components for the new current player.
      */
     fun refreshAfterSwitchTurn() {}
 
     /**
-     * TODO
+     * Called after an undo action has been performed to show the previous game state.
      */
     fun refreshAfterUndo() {}
 
     /**
-     * TODO
+     * Called after a redo action has been performed to re-show the previously undone game state.
      */
     fun refreshAfterRedo() {}
 
     /**
-     * TODO
+     * Called when the game has ended to show the final placement.
+     *
+     * @param placementList The list of players in their final order.
      */
     fun refreshAfterGameEnd(placementList: List<Player>) {}
 
     /**
-     * TODO
+     * Called when the selection track has been filled.
      */
     fun refreshAfterSelectionTrackFilled() {}
 
     /**
-     * TODO
+     * Called when a tile has been chosen by the player.
+     *
+     * @param chosenTile The tile that has been chosen (one of the moon wheel tiles).
      */
     fun refreshAfterTileChosen(chosenTile: Tile) {}
 
     /**
-     * TODO
+     * Caller after a tile has been placed on the current player's tile board.
+     *
+     * @param chosenTile The tile that was previously chosen and now placed.
      */
     fun refreshAfterTilePlaced(chosenTile: Tile) {}
 }
