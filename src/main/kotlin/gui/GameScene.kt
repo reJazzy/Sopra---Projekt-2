@@ -1,24 +1,26 @@
 package gui
 
 import entity.Tile
-import service.RootService
 import service.Refreshable
-
-import tools.aqua.bgw.core.BoardGameScene
-import tools.aqua.bgw.visual.ImageVisual
+import service.RootService
+import tools.aqua.bgw.components.ComponentView
+import tools.aqua.bgw.components.container.Area
+import tools.aqua.bgw.components.gamecomponentviews.GameComponentView
+import tools.aqua.bgw.components.gamecomponentviews.TokenView
+import tools.aqua.bgw.components.layoutviews.GridPane
 import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
-import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.core.Alignment
+import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.util.BidirectionalMap
-import tools.aqua.bgw.components.gamecomponentviews.TokenView
-import tools.aqua.bgw.components.container.Area
-import tools.aqua.bgw.components.layoutviews.GridPane
 import tools.aqua.bgw.util.Coordinate
+import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.visual.ColorVisual
-import kotlin.math.sin
+import tools.aqua.bgw.visual.ImageVisual
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.sin
 
 // Constant values used
 const val PLAYER_TILE_BOARD_SIZE_W = 981.0
@@ -56,7 +58,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     private val moonWheelView = TokenView(
         posX = MOON_WHEEL_CENTER.xCoord - MOON_WHEEL_IMAGE_SIZE / 2,
         posY = MOON_WHEEL_CENTER.yCoord - MOON_WHEEL_IMAGE_SIZE / 2,
-        width  = MOON_WHEEL_IMAGE_SIZE, height = MOON_WHEEL_IMAGE_SIZE,
+        width = MOON_WHEEL_IMAGE_SIZE, height = MOON_WHEEL_IMAGE_SIZE,
         visual = ImageVisual("gameScene/moonWheel.png")
     )
 
@@ -70,7 +72,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     // Moon Wheel slots
     private val moonWheelSlots: List<Coordinate> = List(size = 12) { i ->
         val moonWheelAngle = Math.toRadians(i * 30.0 - 90.0)
-        Coordinate(xCoord = (MOON_WHEEL_CENTER.xCoord + MOON_WHEEL_RADIUS * cos(x = moonWheelAngle)).toInt(),
+        Coordinate(
+            xCoord = (MOON_WHEEL_CENTER.xCoord + MOON_WHEEL_RADIUS * cos(x = moonWheelAngle)).toInt(),
             yCoord = (MOON_WHEEL_CENTER.yCoord + MOON_WHEEL_RADIUS * sin(x = moonWheelAngle)).toInt()
         )
     }
@@ -89,7 +92,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         width = 94.8, height = 94.8,
     ).apply {
         onMouseClicked = {
-            // TODO show tiles of draw pile (eg displayed in overlay)
+            showDrawPilePane()
         }
     }
 
@@ -208,12 +211,65 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         }
     }
 
+    private val overlayComponents = mutableListOf<ComponentView>()
+
+    private fun hidePane() {
+        if (overlayComponents.isEmpty()) return
+        removeComponents(*overlayComponents.toTypedArray())
+        overlayComponents.clear()
+    }
+
+    private fun showDrawPilePane() {
+        if (overlayComponents.isNotEmpty()) return
+        val game = rootService.currentGame ?: return
+
+        val paneBackground = Area<GameComponentView>(
+            posX = 0.0, posY = 0.0,
+            width = this.width, height = this.height,
+            visual = ColorVisual(Color(0, 0, 0, 200))
+        )
+        overlayComponents.add(paneBackground)
+
+        val columns = 10
+        val rows = ceil(game.drawPile.size / columns.toDouble()).toInt().coerceAtLeast(1)
+        val grids = GridPane<TokenView>(
+            posX = 200.0, posY = 100.0, columns = columns, rows = rows, spacing = 8.0,
+            layoutFromCenter = false
+        ).apply {
+            width = 1520.0
+            height = 880.0
+        }
+        overlayComponents.add(grids)
+
+        game.drawPile.forEachIndexed { idx,
+                                       tile ->
+            val tokenView = TokenView(
+                0.0, 0.0, TILE_SIZE, TILE_SIZE,
+                ImageVisual("tiles/%02d.png".format(tile!!.id))
+            ).apply {
+                isDisabled = true
+            }
+            grids[idx % columns, idx / columns] = tokenView
+        }
+
+
+        val closeButtonOverlay = Button(
+            posX = width - 70.0, posY = 20.0, width = 50, height = 50,
+            visual = ImageVisual("gameScene/closeButton.png"),
+        ).apply { onMouseClicked = { hidePane() } }
+        overlayComponents.add(closeButtonOverlay)
+
+        addComponents(*overlayComponents.toTypedArray())
+
+    }
     // Initialise the scene with all its components
     init {
         background = ImageVisual("background_transparent.png", width = 1920, height = 1080)
-        addComponents(refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
+        addComponents(
+            refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
             simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel, moonWheelView, meepleView,
-            playerTileBoard, switchTurnButton, drawPile, drawPileCount,)
+            playerTileBoard, switchTurnButton, drawPile, drawPileCount,
+        )
 
         refreshAfterGameStart()
     }
@@ -303,7 +359,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                     alignment = Alignment.CENTER
                 ).apply {
                     onMouseClicked = {
-                        // TODO show opponent tile area in overlay
+                        val actualIdx = game.players.indexOf(opponent)
+                        showPlayerPane(actualIdx)
                     }
                 }
 
@@ -314,6 +371,55 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // TODO place player tokens
 
+    }
+
+    private fun showPlayerPane(playerIdx: Int){
+        if (overlayComponents.isNotEmpty()) return
+        val game = rootService.currentGame ?: return
+        val opponent = game.players[playerIdx]
+
+        val backgroundPlayerPane = Area<GameComponentView>(
+            posX = 0.0, posY = 0.0, width = this.width, height = this.height,
+            visual = ColorVisual(Color(0,0,0,200))
+        )
+        overlayComponents.add(backgroundPlayerPane)
+
+        val boardName = Label(
+            text = "${opponent.name}'s Board",
+            posX = width/2 - 200, posY = 40.0, width = 400.0, height = 50.0,
+            alignment = Alignment.CENTER, font = Font(size = 32, Color.WHITE, "Just  Me Again Down Here")
+        )
+        overlayComponents.add(boardName)
+
+        val boardGrids = GridPane<TokenView>(
+           posX = width/2 - PLAYER_TILE_BOARD_SIZE_W/2, posY = 120.0,
+            columns = 8, rows = 8, spacing = 4.0, layoutFromCenter = false
+        ).apply {
+            width = PLAYER_TILE_BOARD_SIZE_W
+            height = PLAYER_TILE_BOARD_SIZE_H
+        }
+        overlayComponents.add(boardGrids)
+
+        for((coordinate, playerTile) in opponent.playerTileBoard) {
+            val x = coordinate.xCoord.toInt()
+            val y = coordinate.yCoord.toInt()
+
+            if (x in 0..7 && y in 0..7) {
+                val tokenView = TokenView(
+                    posX = 0.0, posY = 0.0, width = TILE_SIZE, height = TILE_SIZE,
+                    visual = ImageVisual("tiles/%02d.png".format(playerTile.id))
+                ).apply { isDisabled = true }
+                boardGrids[x,y]
+            }
+        }
+
+        val closeButton = Button(
+            posX = width - 70.0, posY = 20.0, width = 50.0, height = 50.0,
+            visual = ImageVisual("gameScene/closeButton.png")
+        ).apply { onMouseClicked = {hidePane()} }
+        overlayComponents.add(closeButton)
+
+        addComponents(*overlayComponents.toTypedArray())
     }
 
     override fun refreshAfterRedo() {
