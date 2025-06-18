@@ -25,6 +25,7 @@ object NovaLunaApplication : BoardGameApplication("Nova Luna", windowMode = Wind
     private val selectGameModeMenuScene = SelectGameModeMenuScene(rootService)
     private val hostMenuScene = HostMenuScene(rootService)
     private val joinMenuScene = JoinMenuScene(rootService)
+    private val waitingMenuScene = WaitingMenuScene(rootService)
     private val localMenuScene1 = LocalMenuScene1(rootService)
     private val localMenuScene2 = LocalMenuScene2(rootService)
     private val gameScene = GameScene(rootService)
@@ -44,6 +45,7 @@ object NovaLunaApplication : BoardGameApplication("Nova Luna", windowMode = Wind
             selectGameModeMenuScene,
             hostMenuScene,
             joinMenuScene,
+            waitingMenuScene,
             localMenuScene1,
             localMenuScene2,
             gameScene,

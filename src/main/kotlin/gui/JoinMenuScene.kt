@@ -95,7 +95,9 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
         visual = ImageVisual("joinMenuScene/joinButton.png")
     ).apply {
         onMouseClicked = {
-            // TODO: let player join game --> display player in [hostMenuScene]?
+            NovaLunaApplication.showMenuScene(WaitingMenuScene(rootService))
+            // TODO let player join game --> display player in [hostMenuScene]? and disable button as long as no
+            //  session id, name, ... are entered
         }
     }
 
