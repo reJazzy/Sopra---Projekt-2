@@ -1,6 +1,6 @@
 package service
 
-import entity.*
+import entity.NovaLunaGame
 
 /**
  * The root service class is responsible for managing services and the entity layer reference.
