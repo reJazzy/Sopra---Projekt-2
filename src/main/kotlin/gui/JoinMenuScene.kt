@@ -51,7 +51,7 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
     ).apply {
         onMouseClicked = {
             selectPlayerMode()
-            // TODO: start game with this mode
+            // TODO start game with this mode
         }
     }
 
@@ -65,7 +65,7 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
     ).apply {
         onMouseClicked = {
             selectPlayerColor()
-            // TODO: start game with this color
+            // TODO start game with this color
         }
     }
     // Button to enter name
@@ -114,7 +114,7 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
     private fun selectPlayerMode() {
         // Available player modes
         val playerModes = listOf(
-            PlayerType.NETWORK, // TODO: network oder local? (Host = local?)
+            PlayerType.NETWORK, // TODO network oder local? (Host = local?)
             PlayerType.RANDOM_BOT,
             PlayerType.HARD_BOT
         )
@@ -134,7 +134,7 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
     /**
      * Function for selecting the player color (and display the icon)
      */
-    // TODO: to avoid exception: only display available colors (2+ players with the same color are not allowed)
+    // TODO to avoid exception: only display available colors (2+ players with the same color are not allowed)
     private fun selectPlayerColor() {
         // Options
         val availableColors = listOf(

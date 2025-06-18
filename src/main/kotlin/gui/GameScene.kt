@@ -380,7 +380,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         val backgroundPlayerPane = Area<GameComponentView>(
             posX = 0.0, posY = 0.0, width = this.width, height = this.height,
-            visual = ColorVisual(Color(0,0,0,200))
+            visual = ColorVisual(Color(0,0,0, alpha = 200))
         )
         overlayComponents.add(backgroundPlayerPane)
 
