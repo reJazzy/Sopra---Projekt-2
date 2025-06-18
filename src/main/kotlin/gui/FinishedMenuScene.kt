@@ -77,12 +77,11 @@ class FinishedMenuScene(private val rootService: RootService) : MenuScene(width 
         addComponents(finishedMenuSceneTitle, mainMenuButton, exitApplicationButton)
     }
 
-    // TODO: add no. remaining tokens (-> not only placementList from service?)
     override fun refreshAfterGameEnd(placementList: List<Player>) {
         finalPlacement.text = placementList
             .withIndex()
             .joinToString(separator = "\n") { (index, player) ->
-                "${index + 1}. ${player.name}"
+                "${index + 1}. ${player.name} (${player.tokens} Tokens left)"
             }
     }
 
