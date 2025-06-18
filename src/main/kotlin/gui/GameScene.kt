@@ -1,6 +1,7 @@
 package gui
 
 import entity.Tile
+import entity.PlayerType
 import service.Refreshable
 import service.RootService
 import tools.aqua.bgw.components.ComponentView
@@ -279,25 +280,19 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
         val opponents = game.players.filter { it != currentPlayer }
-        val remainingTiles = currentPlayer.tokens
 
-        // TODO: visibility of buttons (top right corner) depending on game mode
-//        if(isNetwork){
-//            undoButton.isVisible = true
-//            redoButton.isVisible = true
-//            saveGameButton.isVisible = true
-//        } else {
-//            undoButton.isVisible = false
-//            redoButton.isVisible = false
-//            saveGameButton.isVisible = false
-//        }
+        // Visibility of buttons (top right corner) depending on game mode
+        val isNetworkGame = rootService.currentGame?.players?.any { it.playerType == PlayerType.NETWORK } == true
+        undoButton.isVisible = !isNetworkGame
+        redoButton.isVisible = !isNetworkGame
+        saveGameButton.isVisible = !isNetworkGame
 
         // Refill button invisible (-> needs to be checked in different refreshes!)
         refillButton.isVisible = false
 
         // Draw pile count and current player label
         drawPileCount.text = game.drawPile.size.toString()
-        currentPlayerLabel.text = "${currentPlayer.name} ($remainingTiles Tiles Left)"
+        currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tiles Left)"
 
         // Place meeple
         meepleView.posX = moonWheelSlots[0].xCoord - meepleView.width / 2
