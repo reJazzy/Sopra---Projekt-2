@@ -8,6 +8,7 @@ import service.RootService
 import tools.aqua.bgw.core.MenuScene
 import tools.aqua.bgw.visual.ImageVisual
 import tools.aqua.bgw.components.uicomponents.Button
+import tools.aqua.bgw.components.uicomponents.CheckBox
 import tools.aqua.bgw.components.uicomponents.Label
 import tools.aqua.bgw.components.uicomponents.TextField
 import tools.aqua.bgw.util.Font
@@ -87,6 +88,14 @@ class HostMenuScene(private val rootService: RootService) : MenuScene(width = 19
         visual = ImageVisual("hostMenuScene/blankBox.png")
     )
 
+    // Checkbox for first game (determines number of tokens)
+    private val firstGameCheckBox = CheckBox(
+        text = "First Game",
+        posX = 850, posY = 787,
+        width = 220, height = 72,
+        font = Font(size = 48, Color(hex = "#A2B3F6"), family= "Just Me Again Down Here")
+    )
+
     // Button to start with displayed order
     private val startWithDisplayedOrderButton = Button(
         posX = 711, posY = 865,
@@ -94,7 +103,7 @@ class HostMenuScene(private val rootService: RootService) : MenuScene(width = 19
         visual = ImageVisual("hostMenuScene/startWithDisplayedOrderButton.png")
     ).apply {
         onMouseClicked = {
-            // TODO: start game with displayed order and switch to game scene
+            // TODO start game with displayed order and switch to game scene
         }
     }
 
@@ -105,28 +114,28 @@ class HostMenuScene(private val rootService: RootService) : MenuScene(width = 19
         visual = ImageVisual("hostMenuScene/startWithRandomOrderButton.png")
     ).apply {
         onMouseClicked = {
-            // TODO: start game with random order (ie shuffle!) and switch to game scene
+            // TODO start game with random order (ie shuffle!) and switch to game scene
         }
     }
 
-    // TODO: maybe display joined players (dont know how network works yet) -> add in kdoc
+    // TODO maybe display joined players (dont know how network works yet) -> add in kdoc
 
     // Initialise the scene with all its components
     init {
         background = ImageVisual("background.jpg", width = 1920, height = 1080)
         addComponents(hostMenuSceneTitle, backButton, botButton, colorButton, enterNameButton,
-            setSessionID, startWithDisplayedOrderButton, startWithRandomOrderButton)
+            setSessionID, startWithDisplayedOrderButton, startWithRandomOrderButton, firstGameCheckBox)
     }
 
     /**
      * Function to select the player mode and display the icon
      */
     private fun selectPlayerMode() {
-        // TODO: start game with this mode -> current mode = hosts mode!
+        // TODO start game with this mode -> current mode = hosts mode!
 
         // Available player modes
         val playerModes = listOf(
-            PlayerType.NETWORK, // TODO: network oder local? (Host = local?)
+            PlayerType.NETWORK, // TODO network oder local? (Host = local?)
             PlayerType.RANDOM_BOT,
             PlayerType.HARD_BOT
         )

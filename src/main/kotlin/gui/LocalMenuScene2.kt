@@ -15,6 +15,11 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.components.uicomponents.TextField
 import tools.aqua.bgw.components.uicomponents.UIComponent
 import tools.aqua.bgw.components.layoutviews.Pane
+import tools.aqua.bgw.components.uicomponents.CheckBox
+
+// Constants (to reduce magic numbers detekt)
+const val MAX_PLAYER_LIMIT = 4
+const val BUTTON_HEIGHT = 114
 
 /**
  * [MenuScene] that is displayed after selecting to play a new (local) game in the previous menu. It includes a button
@@ -39,6 +44,14 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         width = 864, height = 192,
         alignment = Alignment.CENTER,
         font = Font(size = 128, Color("#A2B3F6"), "Just Me Again Down Here")
+    )
+
+    // Checkbox for first game (determines number of tokens)
+    private val firstGameCheckBox = CheckBox(
+        text = "First Game",
+        posX = 850, posY = 765,
+        width = 220, height = 72,
+        font = Font(size = 48, Color(hex = "#A2B3F6"), family= "Just Me Again Down Here")
     )
 
     // Button to return to the previous menu
@@ -66,7 +79,7 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
                     playerNames = names,
                     playerColors = colors,
                     playerBotType = bots,
-                    firstGame = true,
+                    firstGame = firstGameCheckBox.isChecked,
                     orderIsRandom = false,
                     simulationSpeed = 1, // 1 because the player can set the simulation speed in the game scene
                     isNetwork = false
@@ -91,7 +104,7 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
                     playerNames = names,
                     playerColors = colors,
                     playerBotType = bots,
-                    firstGame = true,
+                    firstGame = firstGameCheckBox.isChecked,
                     orderIsRandom = true,
                     simulationSpeed = 1, // see above
                     isNetwork = false
@@ -123,7 +136,7 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
     // Initialise the scene with all its components (and two player inputs per default)
     init {
         contentPane.addAll(localMenuSceneTitle, backButton, startWithDisplayedOrderButton,
-            startWithRandomOrderButton, playerAdd)
+            startWithRandomOrderButton, playerAdd, firstGameCheckBox)
 
         addPlayer()
         addPlayer()
@@ -135,7 +148,7 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
      * Function to add a player and the components to enter the name, select bot and color
      */
     private fun addPlayer() {
-        if (playerInputs.size >= 4) return
+        if (playerInputs.size >= MAX_PLAYER_LIMIT) return
         val index = playerInputs.size
 
         // Enter name
@@ -177,10 +190,10 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
 
         contentPane.addAll(nameInput, botButton, colorButton)
 
-        playerAdd.posY += 114
+        playerAdd.posY += BUTTON_HEIGHT
 
         // Remove button after fourth player has been added
-        if (playerInputs.size >= 4) {
+        if (playerInputs.size >= MAX_PLAYER_LIMIT) {
             contentPane.remove(playerAdd)
         }
     }
