@@ -52,8 +52,43 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *
      *  @throws IllegalStateException if the Preconditions are not fulfilled
      */
-    fun chooseTile(chosenSlot: Int) {
-        // TODO
+    fun chooseTile(chosenSlot: Int){
+
+        val game = rootService.currentGame
+        checkNotNull(game) { "No game started yet." }
+
+        require(game.moonWheel.slots.size == 12) {"Moon Wheel must have 12 slots."}
+        require(game.moonWheel.meeplePosition in 0..11) {"Meeple position is not valid"}
+        require(chosenSlot in 0..11) {"Chosen slot is not valid"}
+        require(chosenSlot != game.moonWheel.meeplePosition) {"Chosen slot must be different from Meeple position"}
+
+        val currentPlayer = game.players[game.currentPlayer]
+        //Checks if chosen tile is valid
+        if (isInNextThreeTiles(game.moonWheel.slots, game.moonWheel.meeplePosition, chosenSlot)) {
+
+            val chosenTile = game.moonWheel.slots[chosenSlot]
+            checkNotNull(chosenTile) {"Chosen tile must not be empty"}
+
+            game.moonWheel.slots[chosenSlot] = null
+            game.moonWheel.meeplePosition = chosenSlot
+            //Update players travelled distance
+            currentPlayer.travelledDistance += chosenTile.cost
+            currentPlayer.height = 0
+            //Update players height
+            for (player in game.players) {
+                if (player != currentPlayer) {
+                    if (player.travelledDistance % 24 == currentPlayer.travelledDistance % 24) {
+                        currentPlayer.height++
+                    }
+                }
+            }
+
+            //TODO update GameLog
+            onAllRefreshables { refreshAfterTileChosen(chosenTile) }
+        }
+        //Chosen tile is not valid
+        else { throw IllegalArgumentException("Chosen tile is not valid.") }
+
     }
 
     /**
@@ -107,5 +142,24 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      */
     fun redo() {
         // TODO
+    }
+
+    private fun isInNextThreeTiles(slots: MutableList<Tile?>, meeplePosition: Int, chosenSlot: Int): Boolean {
+
+        var currentSlot = (meeplePosition + 1) % 12
+        var notEmptySlots = 0
+        //Loop ends if there are 3 not empty slots before the chosen slot or if [currentSlot] reached the [meeplePosition]
+        while (notEmptySlots < 3 && currentSlot != meeplePosition) {
+            //Chosen slot is valid
+            if (currentSlot == chosenSlot) {
+                return true
+            }
+            if (slots[currentSlot] != null) {
+                notEmptySlots++
+            }
+            currentSlot = (currentSlot + 1) % 12
+        }
+        //Chosen slot is not valid
+        return false
     }
 }
