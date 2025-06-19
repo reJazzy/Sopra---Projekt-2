@@ -31,7 +31,38 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      * @throws IllegalStateException when no game is currently running.
      */
     fun fillSelectionTrack() {
-        // TODO
+        val currentGame = rootService.currentGame
+        checkNotNull(currentGame) { "No game is currently running!" }
+
+        // MoonWheel always has to have 12 Slots which are either filled with a tile or null
+        require(currentGame.moonWheel.slots.size == 12) { "Moon Wheel is not set correctly!" }
+
+        // count how many slots contain tiles and not null
+        var tileCounter = 0
+        currentGame.moonWheel.slots.forEach { tile ->
+            if (tile != null) {
+                tileCounter++
+            }
+        }
+        require(tileCounter < 3) {
+            "Selection Track may only be filled when only 0-2 tiles remain!"
+        }
+
+        // go through every slot in the moon wheel, starting from the meeple position + 1
+        var i = (currentGame.moonWheel.meeplePosition + 1) % 12
+        repeat(11) {
+            if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.size > 0) {
+                currentGame.moonWheel.slots.removeAt(i)
+                currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeFirst())
+            }
+            i = (i + 1) % 12
+        }
+
+        // TODO: Game Log
+
+        onAllRefreshables {
+            refreshAfterSelectionTrackFilled()
+        }
     }
 
     /**
