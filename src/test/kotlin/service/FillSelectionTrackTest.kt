@@ -9,7 +9,9 @@ import kotlin.test.*
 class FillSelectionTrackTest {
     private lateinit var rootService: RootService
 
-    // creating a normal 4 player game
+    /**
+     * creating a normal 4 player game
+     */
     @BeforeTest
     fun setUp() {
         val playerNames = listOf("Elias", "Jesse", "Lisa", "Marcel")
