@@ -53,7 +53,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         repeat(11) {
             if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.size > 0) {
                 currentGame.moonWheel.slots.removeAt(i)
-                currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeFirst())
+                currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeLast())
             }
             i = (i + 1) % 12
         }

@@ -4,6 +4,10 @@ import kotlin.test.*
 import entity.*
 import org.junit.jupiter.api.assertDoesNotThrow
 
+/**
+ * class that provides tests for the chooseTile function in [PlayerActionService]
+ */
+
 class ChooseTileTest {
     private lateinit var rootService: RootService
 

@@ -3,6 +3,9 @@ package service
 import entity.PlayerColor
 import kotlin.test.*
 
+/**
+ * class that provides tests for the fillSelectionTrack function in [FillSelectionTrackTest]
+ */
 class FillSelectionTrackTest {
     private lateinit var rootService: RootService
 

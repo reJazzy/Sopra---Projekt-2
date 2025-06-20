@@ -273,7 +273,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      *
      * @throws IllegalStateException if no game is currently running
      */
-    fun endGame() {
+    private fun endGame() {
         val game = rootService.currentGame
         // Precondition
         check(game != null) { "There is no game running!" }
