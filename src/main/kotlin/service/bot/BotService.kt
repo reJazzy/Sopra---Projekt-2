@@ -1,6 +1,7 @@
-package service
+package service.bot
 
 import entity.*
+import service.RootService
 import tools.aqua.bgw.util.Coordinate
 import kotlin.random.Random
 
@@ -10,7 +11,7 @@ import kotlin.random.Random
  *
  * @constructor Creates a new BotService instance.
  *
- * @param [rootService] The [RootService] that manages the game state.
+ * @param [rootService] The [service.RootService] that manages the game state.
  */
 
 const val COST_WEIGHT = 1
@@ -76,24 +77,32 @@ class BotService (private val rootService: RootService) {
             availableTilesWithRefill.removeAll { it == null }
         }
 
-        val scoreNoRefill = mutableListOf<Int>()
-        val scoreWithRefill = mutableListOf<Int>()
+        val scoreNoRefill = mutableListOf<Triple<Tile,Coordinate,Int>>()
+        val scoreWithRefill = mutableListOf<Triple<Tile,Coordinate,Int>>()
 
         for (slot in availableTilesNoRefill) {
             val tile = currentGame.moonWheel.slots[slot]
             checkNotNull(tile)
-
-            scoreNoRefill.add(evaluateTileGain(tile).second)
+            scoreNoRefill.add(Triple(tile,evaluateTileGain(tile).first,evaluateTileGain(tile).second))
         }
         for (tile in availableTilesWithRefill) {
             checkNotNull(tile)
-            scoreWithRefill.add(evaluateTileGain(tile).second)
+            scoreWithRefill.add(Triple(tile,evaluateTileGain(tile).first,evaluateTileGain(tile).second))
         }
 
-        if (scoreWithRefill.max() > scoreNoRefill.max()) {
+        val maxScoreNoRefill = scoreNoRefill.maxBy { it.third }
+        val maxScoreWithRefill = scoreWithRefill.maxBy { it.third }
+
+        if (maxScoreWithRefill.third > maxScoreNoRefill.third) {
             rootService.playerActionService.fillSelectionTrack()
-            //TODO: placeTile()
+            rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreWithRefill.first))
+            //TODO: placeTile(maxScoreWithRefill.second, maxScoreWithRefill.first,playerTileBoard)
         }
+        else {
+            rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreNoRefill.first))
+            //TODO: placeTile(maxScoreNoRefill.second, maxScoreNoRefill.first,playerTileBoard)
+        }
+
     }
 
     private fun canRefill(): Boolean {
@@ -173,13 +182,13 @@ class BotService (private val rootService: RootService) {
             simulatedBoard.putAll(currentGame.players[currentGame.currentPlayer].playerTileBoard)
 
             val solvedTasksBefore = countSolvedTasks(simulatedBoard)
-            //TODO: simulate placeTile(coordinate, tile, !simulatedBoard!)
+            //TODO: simulate placeTile(coordinate,tile,simulatedBoard)
             val solvedTasksAfter = countSolvedTasks(simulatedBoard)
 
             gainPerCoordinate.put(coordinate, solvedTasksAfter - solvedTasksBefore)
         }
         val maxCoordinate = gainPerCoordinate.maxBy { it.value }.key
-        val maxGain = gainPerCoordinate.get(maxCoordinate)
+        val maxGain = gainPerCoordinate[maxCoordinate]
         checkNotNull(maxGain)
 
         return Pair(maxCoordinate,maxGain)
