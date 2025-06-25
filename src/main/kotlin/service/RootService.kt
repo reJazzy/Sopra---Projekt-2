@@ -1,6 +1,7 @@
 package service
 
 import entity.NovaLunaGame
+import service.bot.BotService
 
 /**
  * The root service class is responsible for managing services and the entity layer reference.
@@ -16,6 +17,11 @@ class RootService{
      * The connected [PlayerActionService] for this rootService.
      */
     val playerActionService = PlayerActionService(this)
+
+    /**
+     * The connected [BotService] for this rootService.
+     */
+    val botService = BotService(this)
 
     /**
      * The currently active [entity.NovaLunaGame]. Can be `null` if no game has started yet.

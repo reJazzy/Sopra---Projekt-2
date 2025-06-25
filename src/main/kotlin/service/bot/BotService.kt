@@ -19,6 +19,10 @@ const val GOAL_WEIGHT = 1
 
 class BotService (private val rootService: RootService) {
 
+    /**
+     * Checks if the [player] is a bot or not. For [PlayerType.RANDOM_BOT] the method [doRandomTurn]
+     * and for [PlayerType.HARD_BOT] the method [doHardTurn] is called.
+     */
     fun doBotTurn(player: PlayerType) {
         if (player == PlayerType.RANDOM_BOT)  {
             doRandomTurn()
@@ -28,6 +32,11 @@ class BotService (private val rootService: RootService) {
         }
     }
 
+    /**
+     * Makes a random turn for [PlayerType.RANDOM_BOT]. Therefor the method decides randomly which [Tile] will be chosen
+     * and at which [Coordinate]s on the [Player.playerTileBoard] it wil be placed. Prior to that it checks if it is possible to call
+     * [service.PlayerActionService.fillSelectionTrack]. If it is possible, it decides randomly whether to call it or not.
+     */
     private fun doRandomTurn() {
         val currentGame = rootService.currentGame
         checkNotNull(currentGame){"No game is currently running."}
@@ -38,10 +47,15 @@ class BotService (private val rootService: RootService) {
             }
         }
 
-        val availableSlots = nextThreeTiles().shuffled()
-        rootService.playerActionService.chooseTile(availableSlots.first())
-        val chosenTile = currentGame.moonWheel.slots[availableSlots.first()]
+//        val availableSlots = nextThreeTiles().shuffled()
+//        rootService.playerActionService.chooseTile(availableSlots.first())
+//        val chosenTile = currentGame.moonWheel.slots[availableSlots.first()]
+//        checkNotNull(chosenTile){"Chosen cannot be null."}
+
+        val chosenTile = nextThreeTiles().shuffled().first()
         checkNotNull(chosenTile){"Chosen cannot be null."}
+
+        rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(chosenTile))
 
         if (currentGame.players[currentGame.currentPlayer].playerTileBoard.isEmpty()){
             rootService.playerActionService.placeTile(Coordinate(0,0), chosenTile)
@@ -52,6 +66,11 @@ class BotService (private val rootService: RootService) {
         }
     }
 
+    /**
+     * Makes a hard turn for [PlayerType.HARD_BOT]. Therefor the method simulates placing all reachable [Tile]s with calling
+     * [service.PlayerActionService.fillSelectionTrack] if possible and without calling it at all possible [Coordinate]s
+     * on the [Player.playerTileBoard] with [simulatePlaceTile]. Then it evaluates which was the best option and execute it.
+     */
     private fun doHardTurn() {
         val currentGame = rootService.currentGame
         checkNotNull(currentGame){"No game is currently running."}
@@ -80,8 +99,7 @@ class BotService (private val rootService: RootService) {
         val scoreNoRefill = mutableListOf<Triple<Tile,Coordinate,Int>>()
         val scoreWithRefill = mutableListOf<Triple<Tile,Coordinate,Int>>()
 
-        for (slot in availableTilesNoRefill) {
-            val tile = currentGame.moonWheel.slots[slot]
+        for (tile in availableTilesNoRefill) {
             checkNotNull(tile)
             scoreNoRefill.add(Triple(tile,evaluateTileGain(tile).first,evaluateTileGain(tile).second))
         }
@@ -116,15 +134,17 @@ class BotService (private val rootService: RootService) {
         return tileCounter < 3
     }
 
-    private fun nextThreeTiles(): MutableList<Int>{
+    private fun nextThreeTiles(): MutableList<Tile>{
         val currentGame = rootService.currentGame
         checkNotNull(currentGame){"No game is currently running."}
-        val availableSlots: MutableList<Int> = mutableListOf()
+
+        val availableSlots: MutableList<Tile> = mutableListOf()
         var countTiles = 0
         var i = (currentGame.moonWheel.meeplePosition + 1) % 12
+
         repeat(11) {
             if (currentGame.moonWheel.slots[i] != null) {
-                availableSlots.add(i)
+                currentGame.moonWheel.slots[i]
                 countTiles++
             }
             if (countTiles == 3) return availableSlots
