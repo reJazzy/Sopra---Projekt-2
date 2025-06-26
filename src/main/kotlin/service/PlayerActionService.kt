@@ -146,7 +146,239 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  unless the [Player.playerTileBoard] is completely empty before.
      */
     fun placeTile(selectedPlace: Coordinate, selectedTile: Tile) {
-        // TODO
+
+        // Get current game and check if it is running
+        val game = rootService.currentGame
+        checkNotNull(game) {"No game is currently running"}
+
+        //Some short save
+        val activePlayer = game.players[game.currentPlayer]
+
+        //Check if selectedPlace orthogonal to another Tile
+        val boardCoordinates = activePlayer.playerTileBoard.keys
+        val directionList = listOf(
+            Coordinate(0, -1), //up
+            Coordinate(1,0),   //right
+            Coordinate(0,1),   //down
+            Coordinate(-1,0)   //left
+        )
+        var isThereANeighbor = false
+        for(direction in directionList){
+            val neighbor = Coordinate(
+                selectedPlace.xCoord + direction.xCoord,
+                selectedPlace.yCoord + direction.yCoord
+            )
+            if (neighbor in boardCoordinates){
+                isThereANeighbor = true
+                break
+            }
+        }
+        if (!isThereANeighbor && activePlayer.playerTileBoard.isNotEmpty()){
+            throw IllegalArgumentException("Selected place is not orthogonal to an existing tile")
+        }
+
+        //Check if place is already forgiven
+        if (selectedPlace in boardCoordinates){
+            throw IllegalArgumentException("Selected place has already a tile")
+        }
+
+        // placing the tile in players board
+        // if it is the first one place it always on (0,0)
+        if (activePlayer.playerTileBoard.isEmpty()){
+            activePlayer.playerTileBoard[Coordinate(0,0)] = selectedTile
+        }
+        else{
+           activePlayer.playerTileBoard[selectedPlace] = selectedTile
+        }
+
+        //Go through every tile and checks if they are solved, when not try to solve them
+        for ((coordinate,tile) in activePlayer.playerTileBoard){
+            //For task 1
+            if (tile.task1!=null){
+                if (!tile.task1.isSolved){
+                    solveTask(tile.task1, coordinate)
+                }
+            }
+            //For task 2
+            if (tile.task2!=null){
+                if (!tile.task2.isSolved){
+                    solveTask(tile.task2, coordinate)
+                }
+            }
+            //For task 3
+            if (tile.task3!=null){
+                if (!tile.task3.isSolved){
+                    solveTask(tile.task3, coordinate)
+                }
+            }
+        }
+
+        //TODO game log
+
+        onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
+
+    }
+
+    /**
+     *  Checks if the [TileTask]s in a [Tile] can be solved
+     *
+     *  @param task one of the three tasks on a tile
+     *  @param solveCoordinate the Coordinate of the tiel to solve
+     */
+    private fun solveTask(task: TileTask, solveCoordinate: Coordinate){
+
+        // Get current game and check if it is running
+        val game = rootService.currentGame
+        checkNotNull(game) {"No game is currently running"}
+
+        val directionList = listOf(
+            Coordinate(0, -1), //up
+            Coordinate(1,0),   //right
+            Coordinate(0,1),   //down
+            Coordinate(-1,0)   //left
+        )
+
+        //counts all dots from each Color
+        var redDotsAmount: Int = 0
+        var blueDotsAmount: Int = 0
+        var cyanDotsAmount: Int = 0
+        var yellowDotsAmount: Int = 0
+        for (dot in task.tileDots) {
+            if (dot == TileColor.RED) {
+                redDotsAmount++
+            }
+            if (dot == TileColor.BLUE) {
+                blueDotsAmount++
+            }
+            if (dot == TileColor.CYAN) {
+                cyanDotsAmount++
+            }
+            if (dot == TileColor.YELLOW) {
+                yellowDotsAmount++
+            }
+        }
+
+        //List of all Colors
+        val colorList = listOf<TileColor>(
+            TileColor.RED,
+            TileColor.YELLOW,
+            TileColor.CYAN,
+            TileColor.BLUE
+        )
+
+        //Saves all visited neighbors
+        val visitedRed = mutableSetOf<Coordinate>()
+        val visitedYellow = mutableSetOf<Coordinate>()
+        val visitedCyan = mutableSetOf<Coordinate>()
+        val visitedBlue = mutableSetOf<Coordinate>()
+
+        //Counts all adjacent neighbors in one color
+        var redCount = 0
+        var yellowCount = 0
+        var cyanCount = 0
+        var blueCount = 0
+
+        //Go through each of the four colors
+        for (color in colorList){
+
+            //Now start [countNeighbors] on a Neighbor, because the start tiel does not count
+            for (direction in directionList){
+
+                val neighborCoordinate = Coordinate(
+                    solveCoordinate.xCoord + direction.xCoord,
+                    solveCoordinate.yCoord + direction.yCoord
+                )
+
+                //For every color, recursive call for countNeighbors and add a count to each color count
+                if (color == TileColor.RED){
+                    if (neighborCoordinate !in visitedRed && game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
+                        redCount += countNeighbors(neighborCoordinate, color, visitedRed)
+                    }
+                }
+                if (color == TileColor.YELLOW){
+                    if (neighborCoordinate !in visitedYellow && game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
+                        yellowCount += countNeighbors(neighborCoordinate, color, visitedYellow)
+                    }
+                }
+                if (color == TileColor.CYAN){
+                    if (neighborCoordinate !in visitedCyan && game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
+                        cyanCount += countNeighbors(neighborCoordinate, color, visitedCyan)
+                    }
+                }
+                if (color == TileColor.BLUE){
+                    if (neighborCoordinate !in visitedBlue && game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
+                        blueCount += countNeighbors(neighborCoordinate, color, visitedBlue)
+                    }
+                }
+            }
+        }
+
+        //Check if you have the amount of all dots in each color in a task
+        if ((redDotsAmount+blueDotsAmount+yellowDotsAmount+cyanDotsAmount)>0 &&
+            redCount>=redDotsAmount &&
+            yellowCount>=yellowDotsAmount &&
+            cyanCount>=cyanDotsAmount &&
+            blueCount>=blueDotsAmount &&
+            game.players[game.currentPlayer].tokens > 0
+        ) {
+            //Set task to solved
+            task.isSolved = true
+            //Reduce player token by 1
+            game.players[game.currentPlayer].tokens--
+        }
+    }
+
+    //Helper method to enable recursion
+    //Counts each neighbor of the tile and adds one if it is the same color as the specified one
+    private fun countNeighbors(
+        coordinate: Coordinate,
+        color: TileColor,
+        visited: MutableSet<Coordinate>
+    ): Int{
+
+        // Get current game and check if it is running
+        val game = rootService.currentGame
+        checkNotNull(game) {"No game is currently running"}
+
+        //Termination condition:
+
+        //If Tile was visited recursion will end (for every color)
+        if(coordinate in visited) return 0
+
+        //If tile is null recursion will end
+        val currentTile = game.players[game.currentPlayer].playerTileBoard[coordinate]
+        if (currentTile == null) {
+            return 0
+        }
+
+        //If tile is not given color, recursion will end
+        if (currentTile.tileColor != color){
+            return 0
+        }
+
+        //coordinate was visited so it goes to the visited list for each color
+       visited.add(coordinate)
+
+        //Count yourself
+        var count = 1
+
+        //for each direction
+
+        val directionList = listOf(
+            Coordinate(0, -1), //up
+            Coordinate(1,0),   //right
+            Coordinate(0,1),   //down
+            Coordinate(-1,0)   //left
+        )
+
+        for(direction in directionList) {
+            val neighborCoordinate = Coordinate(
+                coordinate.xCoord + direction.xCoord,
+                coordinate.yCoord + direction.yCoord
+            )
+            count += countNeighbors(neighborCoordinate, color, visited)
+        }
+        return count
     }
 
     /**

@@ -20,5 +20,5 @@ class Player(
     var playerType: PlayerType,
     val playerColor: PlayerColor,
     var tokens: Int = 21,
-    val playerTileBoard: Map<Coordinate, Tile> = mutableMapOf()
+    val playerTileBoard: MutableMap<Coordinate, Tile> = mutableMapOf()
 )
