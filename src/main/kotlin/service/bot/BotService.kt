@@ -47,11 +47,6 @@ class BotService (private val rootService: RootService) {
             }
         }
 
-//        val availableSlots = nextThreeTiles().shuffled()
-//        rootService.playerActionService.chooseTile(availableSlots.first())
-//        val chosenTile = currentGame.moonWheel.slots[availableSlots.first()]
-//        checkNotNull(chosenTile){"Chosen cannot be null."}
-
         val chosenTile = nextThreeTiles().shuffled().first()
         checkNotNull(chosenTile){"Chosen cannot be null."}
 
@@ -134,23 +129,23 @@ class BotService (private val rootService: RootService) {
         return tileCounter < 3
     }
 
-    private fun nextThreeTiles(): MutableList<Tile>{
+    private fun nextThreeTiles(): MutableList<Tile?>{
         val currentGame = rootService.currentGame
         checkNotNull(currentGame){"No game is currently running."}
 
-        val availableSlots: MutableList<Tile> = mutableListOf()
+        val availableTiles: MutableList<Tile?> = mutableListOf()
         var countTiles = 0
         var i = (currentGame.moonWheel.meeplePosition + 1) % 12
 
         repeat(11) {
             if (currentGame.moonWheel.slots[i] != null) {
-                currentGame.moonWheel.slots[i]
+                availableTiles.add(currentGame.moonWheel.slots[i])
                 countTiles++
             }
-            if (countTiles == 3) return availableSlots
+            if (countTiles == 3) return availableTiles
             i = (i + 1) % 12
         }
-        return availableSlots
+        return availableTiles
     }
 
     private fun getAvailableCoordinates(): MutableList<Coordinate>{
