@@ -19,6 +19,6 @@ class NovaLunaGame(
     var currentState: Int,
     val players: MutableList<Player> = mutableListOf(),
     val moonWheel: MoonWheel,
-    val drawPile: MutableList<Tile?> = mutableListOf(),
+    val drawPile: MutableList<Tile> = mutableListOf(),
     val gameLog: GameLog = GameLog()
 )
