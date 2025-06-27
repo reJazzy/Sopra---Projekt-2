@@ -358,29 +358,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         redoButton.isVisible = !isNetworkGame
         saveGameButton.isVisible = !isNetworkGame
 
-        // Setup tokens for each player
-        removeComponents(*playerTokenViews.toTypedArray())
-        playerTokenViews.clear()
-        playerTokenSlots.clear()
-
-        val moonFaceIndex = game.moonWheel.meeplePosition * 2
-
-        game.players.forEachIndexed {  index, player ->
-
-            playerTokenSlots += moonFaceIndex
-
-            val faceSlot = moonFaceSlots[moonFaceIndex]
-            val tokenVisual = tokenVisuals[player.playerColor]!!
-            val tokView = TokenView(
-                posX =  faceSlot.xCoord - TOKEN_SIZE/2 + (index * 3.0),
-                posY = faceSlot.yCoord - TOKEN_SIZE/2 + (index * 3.0),
-                width = TOKEN_SIZE, height = TOKEN_SIZE,
-                visual = tokenVisual
-            ).apply { isDisabled = true }
-
-            addComponents(tokView)
-            playerTokenViews += tokView
-        }
+        refillButtonVisibility()
 
         // Draw pile count and current player label
         drawPileCount.text = game.drawPile.size.toString()
@@ -404,7 +382,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             )
         }
 
-        //place 12 tiles around the moon wheel
+        // Place 12 tiles around the moon wheel
         wheelViews.forEach{removeComponents(it)}
         wheelViews.clear()
         game.moonWheel.slots.forEachIndexed { index, tile ->
@@ -413,10 +391,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 val tv   = tileViews[tile]!!.apply {
                     posX = slot.xCoord - width/2
                     posY = slot.yCoord - height/2
-
+                    // Make every tile "clickable"
                     onMouseClicked = {
                         lastChosenWheelSlot = index
-                        selectedTile        = tile      // <— correct!
+                        selectedTile        = tile
                         rootService.playerActionService.chooseTile(index)
                     }
                 }
@@ -427,7 +405,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         removeComponents(*playerTokenViews.toTypedArray())
         playerTokenViews.clear()
-
         val meeplePos = game.moonWheel.meeplePosition
         val base = moonWheelSlots[meeplePos]
         game.players.forEachIndexed { index, player ->
@@ -470,7 +447,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 opponentButtons.add(button to label)
             }
         }
-        refillButtonVisibility()
 
         // TODO as soon as bot and main are merged: remove "//"
         // Bot setup
