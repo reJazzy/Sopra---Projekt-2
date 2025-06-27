@@ -223,16 +223,16 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
      */
     private fun selectPlayerColor(index: Int) {
         val availableColors = listOf(
-            PlayerColor.BLACK,
-            PlayerColor.ORANGE,
             PlayerColor.WHITE,
+            PlayerColor.ORANGE,
+            PlayerColor.BLACK,
             PlayerColor.BLUE
         )
 
         val colorImages = mapOf(
-            PlayerColor.BLACK to "gameScene/blackToken.png",
-            PlayerColor.ORANGE to "gameScene/orangeToken.png",
             PlayerColor.WHITE to "gameScene/whiteToken.png",
+            PlayerColor.ORANGE to "gameScene/orangeToken.png",
+            PlayerColor.BLACK to "gameScene/blackToken.png",
             PlayerColor.BLUE to "gameScene/blueToken.png"
         )
 
@@ -247,9 +247,9 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         val names = playerInputs.map { it.text.trim() }
         val colors = colorIndices.map {
             listOf(
-                PlayerColor.BLACK,
-                PlayerColor.ORANGE,
                 PlayerColor.WHITE,
+                PlayerColor.ORANGE,
+                PlayerColor.BLACK,
                 PlayerColor.BLUE
             )[it]
         }
