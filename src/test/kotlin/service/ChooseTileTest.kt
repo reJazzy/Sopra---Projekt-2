@@ -123,7 +123,7 @@ class ChooseTileTest {
         assertEquals(currentGame.players[currentGame.currentPlayer].height, 1)
     }
 
-    /** Test for updating the players height*/
+    /** Test for calling method with no current game*/
     @Test
     fun testWithNoGame() {
 
