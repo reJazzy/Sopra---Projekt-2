@@ -154,10 +154,17 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             for (y in 0 until gridSize) {
                 val fieldColor = if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
                 playerTileGrid[x, y] = TokenView(
-                    width = TILE_SIZE.toDouble(),
-                    height = TILE_SIZE.toDouble(),
+                    width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
                     visual = ColorVisual(fieldColor)
-                )
+                ).apply {
+                    onMouseClicked = {
+                        if(selectedTile != null) {
+                            rootService.playerActionService.placeTile(selectedPlace = Coordinate(x,y),
+                                selectedTile = selectedTile!!)
+                            selectedTile = null
+                        }
+                    }
+                }
             }
         }
 
@@ -405,6 +412,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         removeComponents(*playerTokenViews.toTypedArray())
         playerTokenViews.clear()
+        playerTokenSlots.clear()
+
         val meeplePos = game.moonWheel.meeplePosition
         val base = moonWheelSlots[meeplePos]
         game.players.forEachIndexed { index, player ->
@@ -418,6 +427,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             ).apply { isDisabled = true }
             addComponents(tv)
             playerTokenViews += tv
+            playerTokenSlots += meeplePos
         }
 
         // Opponent player buttons
