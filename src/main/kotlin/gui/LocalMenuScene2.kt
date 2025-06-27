@@ -81,11 +81,11 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
                     playerBotType = bots,
                     firstGame = firstGameCheckBox.isChecked,
                     orderIsRandom = false,
-                    simulationSpeed = 1, // 1 because the player can set the simulation speed in the game scene
+                    simulationSpeed = 500, // normal speed as default
                     isNetwork = false
                 )
             } else {
-                println("Check names and colors!")
+                println("Check names and colors (must be unique)!")
             }
         }
     }
@@ -106,11 +106,11 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
                     playerBotType = bots,
                     firstGame = firstGameCheckBox.isChecked,
                     orderIsRandom = true,
-                    simulationSpeed = 1, // see above
+                    simulationSpeed = 500, // normal speed as default
                     isNetwork = false
                 )
             } else {
-                println("Check names and colors!")
+                println("Check names and colors (must be unique)!")
             }
         }
     }
