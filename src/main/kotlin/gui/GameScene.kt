@@ -10,6 +10,7 @@ import tools.aqua.bgw.components.ComponentView
 import tools.aqua.bgw.components.container.Area
 import tools.aqua.bgw.components.gamecomponentviews.GameComponentView
 import tools.aqua.bgw.components.gamecomponentviews.TokenView
+import tools.aqua.bgw.components.layoutviews.CameraPane
 import tools.aqua.bgw.components.layoutviews.GridPane
 import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
@@ -40,6 +41,9 @@ private val opponentButtonPositions = listOf(
     Coordinate(xCoord = 1242, yCoord = 930),
     Coordinate(xCoord = 1589, yCoord = 930)
 )
+const val SLOW_SIMULATION_SPEED = 1000
+const val NORMAL_SIMULATION_SPEED = 500
+const val FAST_SIMULATION_SPEED = 300
 
 /**
  * [BoardGameScene] which is the central scene of the NovaLunaGame. It displays the moon wheel, draw stack as well as
@@ -94,7 +98,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         )
     }
 
-    //Moon face slots
+    // Moon face slots
     private val moonFaceSlots: List<Coordinate> = List(24) { i ->
         // each step is 360/24 = 15°
         val angle = Math.toRadians(i * 15.0 - 90.0)
@@ -125,14 +129,51 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     // Current player tile board
-    // TODO try if camera pane is more suitable
-    private val playerTileBoard = GridPane<TokenView>(
-        posX = 895, posY = 146,
-        columns = 8, rows = 8, spacing = 2.0,
-        layoutFromCenter = false
-    ).apply {
-        width = PLAYER_TILE_BOARD_SIZE_W
-        height = PLAYER_TILE_BOARD_SIZE_H
+    private lateinit var playerTileGrid: GridPane<TokenView>
+    private lateinit var playerTileBoard: CameraPane<GridPane<TokenView>>
+
+    private fun initPlayerTileBoard(noOfPlayers: Int): CameraPane<GridPane<TokenView>> {
+        val gridSize = when (noOfPlayers) {
+            2 -> 34
+            3 -> 23
+            4 -> 17
+            else -> error("Only 2–4 players supported, but was $noOfPlayers")
+        }
+
+        // Grid
+        val playerTileGrid = GridPane<TokenView>(
+            posX = 0, posY = 0,
+            columns = gridSize, rows = gridSize,
+            spacing = 2.0,
+            layoutFromCenter = false,
+            visual = ColorVisual(Color("#FFFFFF"))
+        )
+
+        // "chess-like" board
+        for (x in 0 until gridSize) {
+            for (y in 0 until gridSize) {
+                val fieldColor = if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
+                playerTileGrid[x, y] = TokenView(
+                    width = TILE_SIZE.toDouble(),
+                    height = TILE_SIZE.toDouble(),
+                    visual = ColorVisual(fieldColor)
+                )
+            }
+        }
+
+        // CameraPane around grid
+        return CameraPane(
+            posX = 895, posY = 146,
+            width = PLAYER_TILE_BOARD_SIZE_W,
+            height = PLAYER_TILE_BOARD_SIZE_H,
+            visual = ColorVisual(Color("#A2B3F6")),
+            limitBounds = false,
+            target = playerTileGrid
+        ).apply {
+            interactive = true
+            zoom = 1.0
+            pan(gridSize / 2.toDouble(), gridSize / 2.toDouble(), smooth = false)
+        }
     }
 
     // Current player's name and remaining number of tiles
@@ -211,7 +252,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         visual = ImageVisual("gameScene/1x.png")
     ).apply {
         onMouseClicked = {
-            simulationSpeed = 1000
+            simulationSpeed = SLOW_SIMULATION_SPEED
         }
     }
 
@@ -222,7 +263,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         visual = ImageVisual("gameScene/2x.png")
     ).apply {
         onMouseClicked = {
-            simulationSpeed = 500
+            simulationSpeed = NORMAL_SIMULATION_SPEED
         }
     }
 
@@ -233,7 +274,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         visual = ImageVisual("gameScene/3x.png")
     ).apply {
         onMouseClicked = {
-            simulationSpeed = 300
+            simulationSpeed = FAST_SIMULATION_SPEED
         }
     }
 
@@ -291,33 +332,14 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     // Initialise the scene with all its components
     init {
         background = ImageVisual("background_transparent.png", width = 1920, height = 1080)
+
+        playerTileBoard = initPlayerTileBoard(rootService.currentGame?.players?.size ?: 2)
+
         addComponents(
             refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
             simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel, moonWheelView, meepleView,
             playerTileBoard, switchTurnButton, drawPile, drawPileCount,
         )
-        repeat(8) { x ->
-            repeat(8) { y ->
-                playerTileBoard[x, y] = TokenView(
-                    posX = 0.0, posY = 0.0,
-                    width  = TILE_SIZE, height = TILE_SIZE,
-                    visual = ColorVisual(Color("#181929"))
-                ).apply {
-                    isDisabled = true
-                    onMouseClicked = {
-                        selectedTile?.let { t ->
-                            try {
-                                rootService.playerActionService.placeTile(
-                                    selectedPlace = Coordinate(x, y),
-                                    selectedTile  = t
-                                )
-                            } catch (_: IllegalArgumentException) {
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
         refreshAfterGameStart()
     }
@@ -575,15 +597,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // 2) Auto-place that chosen tile into the very center cell
         //    by just assigning a new TokenView into the GridPane
-        playerTileBoard[3, 3] = TokenView(
-            posX   = 0.0,
-            posY   = 0.0,
-            width  = TILE_SIZE,
-            height = TILE_SIZE,
-            visual = ImageVisual("tiles/%02d.png".format(chosenTile.id))
-        ).apply {
-            isDisabled = true
-        }
+//        playerTileBoard[3, 3] = TokenView(
+//            posX   = 0.0,
+//            posY   = 0.0,
+//            width  = TILE_SIZE,
+//            height = TILE_SIZE,
+//            visual = ImageVisual("tiles/%02d.png".format(chosenTile.id))
+//        ).apply {
+//            isDisabled = true
+//        }
 
         // 3) Keep the chosen Tile live for the next click on your grid
         selectedTile = chosenTile
