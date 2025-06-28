@@ -7,7 +7,9 @@ import tools.aqua.bgw.net.client.BoardGameClient
 import tools.aqua.bgw.net.client.NetworkLogging
 import tools.aqua.bgw.net.common.annotations.GameActionReceiver
 import tools.aqua.bgw.net.common.notification.PlayerJoinedNotification
+import tools.aqua.bgw.net.common.notification.PlayerLeftNotification
 import tools.aqua.bgw.net.common.response.*
+import kotlin.system.exitProcess
 
 /**
  * [BoardGameClient] implementation for network communication.
@@ -22,7 +24,7 @@ class NovaLunaNetworkClient(
     host: String,
     secret: String,
     var networkService: NetworkService,
-): BoardGameClient(playerName, host, secret, NetworkLogging.VERBOSE) {
+): BoardGameClient(playerName, host, secret, networkLoggingBehavior = NetworkLogging.VERBOSE) {
 
     /** the identifier of this game session; can be null if no session started yet. */
     var sessionID: String? = null
@@ -76,18 +78,35 @@ class NovaLunaNetworkClient(
     }
 
     /**
-     * Handle a [PlayerJoinedNotification] sent by the server. As War only supports two players,
-     * this will immediately start the hosted game (and send the init message to the opponent).
+     * Handle a [PlayerLeftNotification] sent by the server.
      *
      * @throws IllegalStateException if not currently expecting any guests to join.
      */
     override fun onPlayerJoined(notification: PlayerJoinedNotification) {
-        check(networkService.connectionState == ConnectionState.WAITING_FOR_GUEST)
-        { "not awaiting any guests."}
+        check(networkService.connectionState == ConnectionState.WAITING_FOR_GUEST ||
+                networkService.connectionState == ConnectionState.WAITING_FOR_INIT)
 
-        otherPlayers?.forEach { name ->
-            notification.sender
+        otherPlayers = (otherPlayers ?: emptyList()) + notification.sender
+        networkService.refreshHostMenuScene()
+    }
+
+    /**
+     * Handle a [PlayerLeftNotification] sent by the server.
+     *
+     * @throws IllegalStateException if not currently expecting any guests to leave.
+     */
+    override fun onPlayerLeft(notification: PlayerLeftNotification) {
+        check(networkService.connectionState == ConnectionState.WAITING_FOR_GUEST ||
+                networkService.connectionState == ConnectionState.WAITING_FOR_INIT)
+        { "not awaiting any guests" }
+
+        if(playerName == notification.sender) {
+            exitProcess(1)
+        } else {
+            otherPlayers = otherPlayers?.filter { it != notification.sender }
         }
+
+        networkService.refreshHostMenuScene()
     }
 
     /**
@@ -97,6 +116,7 @@ class NovaLunaNetworkClient(
      * [IllegalStateException] otherwise.
      */
     override fun onGameActionResponse(response: GameActionResponse) {
+        println("hallo sehr gut")
         check(networkService.connectionState == ConnectionState.MY_TURN ||
                 networkService.connectionState == ConnectionState.OPPONENT)
         { "not currently playing in a network game."}
@@ -110,16 +130,15 @@ class NovaLunaNetworkClient(
     /**
      * handle a [edu.udo.cs.sopra.ntf.messages.InitMessage] sent by the server
      */
-    @Suppress("UNUSED_PARAMETER", "unused")
     @GameActionReceiver
     fun onInitReceived(message: InitMessage, sender: String) {
-        networkService.startNewJoinedGame(message = message)
+        println("<<< InitMessage received!")
+        networkService.startNewJoinedGame(message)
     }
 
     /**
      * handle a [edu.udo.cs.sopra.ntf.messages.TurnMessage] sent by the server
      */
-    @Suppress("UNUSED_PARAMETER", "unused")
     @GameActionReceiver
     fun onTurnReceived(message: TurnMessage, sender: String) {
         networkService.receiveTurn(message = message)

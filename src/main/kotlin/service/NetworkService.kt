@@ -3,6 +3,7 @@ package service
 import edu.udo.cs.sopra.ntf.messages.InitMessage
 import edu.udo.cs.sopra.ntf.messages.TurnMessage
 import edu.udo.cs.sopra.ntf.subtypes.Color
+import entity.NovaLunaGame
 import entity.Player
 import entity.PlayerColor
 import entity.PlayerType
@@ -46,7 +47,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      */
     // TODO: Wird in der GUI aufgerufen, wenn in HostMenuScene der Host Button angeklickt wird
     fun hostGame(secret: String, name: String, sessionID: String) {
-        if (!connect(secret, name, client?.playerType)) {
+        if (!connect(secret, name)) {
             error("Connection failed $secret $name")
         }
         updateConnectionState(ConnectionState.CONNECTED)
@@ -67,8 +68,8 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * @throws IllegalStateException if already connected to another game or connection attempt fails
      */
     // TODO: Wird in der GUI aufgerufen, wenn in JoinMenuScene der join Button angeklickt wird
-    fun joinGame(secret: String, name: String, playerType: PlayerType, sessionID: String) {
-        if (!connect(secret, name, playerType)) {
+    fun joinGame(secret: String, name: String, sessionID: String) {
+        if (!connect(secret, name)) {
             error("Connection failed $secret $name")
         }
         updateConnectionState(ConnectionState.CONNECTED)
@@ -87,7 +88,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * @throws IllegalArgumentException if secret or name is blank
      * @throws IllegalStateException if already connected to another game
      */
-    private fun connect(secret: String, name: String, playerType: PlayerType?): Boolean {
+    private fun connect(secret: String, name: String): Boolean {
         require(connectionState == ConnectionState.DISCONNECTED && client == null)
         { "already connected to another game" }
 
@@ -101,8 +102,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
                 secret = secret,
                 networkService = this
             )
-
-        newClient.playerType = playerType
 
         return if (newClient.connect()) {
             this.client = newClient
@@ -177,8 +176,11 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             isFirstGame,
             networkPlayerList
         )
-        updateConnectionState(ConnectionState.MY_TURN)
+
+        updateTurnState(game)
+
         client?.sendGameActionMessage(message)
+        println("Sending InitMessage to guests")
     }
 
     /**
@@ -223,7 +225,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             game.moonWheel.slots.add(game.drawPile.removeLast())
         }
 
-        updateConnectionState(ConnectionState.MY_TURN)
+        updateTurnState(game)
     }
 
     // TODO: Wird in der GUI aufgerufen, wenn switchTurn angeklickt wird
@@ -231,31 +233,40 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
     fun sendTurn(tileID: Int, x: Int, y: Int, refillTrack: Boolean) {
         check(connectionState == ConnectionState.MY_TURN) { "Not your turn!" }
 
+        val game = checkNotNull(rootService.currentGame) {
+            "Game is null during network playthrough – this shouldn't happen."
+        }
+
         val message = TurnMessage(tileID, x, y, refillTrack)
         client?.sendGameActionMessage(message)
-        updateConnectionState(ConnectionState.OPPONENT)
+
+        updateTurnState(game)
     }
 
     // Die Methode sollte automatisiert durch den Client gecallt werden
     fun receiveTurn(message: TurnMessage) {
-        check(connectionState == ConnectionState.OPPONENT) { "currently not expecting an opponent's turn."}
-
-        val game = rootService.currentGame
-        checkNotNull(game) { "This is weird, the game is null in a network playthrough"}
-
-        var takenTile: Tile? = null
-        // take the tile given in the TurnMessage
-        game.moonWheel.slots.forEachIndexed { index, tile ->
-            if(tile != null && tile.id == message.tileId) {
-                takenTile = tile
-                rootService.playerActionService.chooseTile(index)
-            }
+        check(connectionState == ConnectionState.OPPONENT) {
+            "Currently not expecting an opponent's turn."
         }
 
-        checkNotNull(takenTile) { "The tile that was taken, is null, don't ask me why idfk"}
-        rootService.playerActionService.placeTile(Coordinate(message.x, message.y), takenTile)
+        val game = checkNotNull(rootService.currentGame) {
+            "Game is null during network playthrough – this shouldn't happen."
+        }
 
-        if(message.refillTrack) { rootService.playerActionService.fillSelectionTrack() }
+        val index = game.moonWheel.slots.indexOfFirst { it?.id == message.tileId }
+        require(index != -1) {
+            "Tile with ID ${message.tileId} not found on moon wheel."
+        }
+
+        val tile = game.moonWheel.slots[index]!!
+        rootService.playerActionService.chooseTile(index)
+        rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)
+
+        if (message.refillTrack) {
+            rootService.playerActionService.fillSelectionTrack()
+        }
+
+        updateTurnState(game)
     }
 
 
@@ -295,6 +306,20 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         drawPile.clear()
         drawPile.addAll(reordered)
+    }
+
+    private fun updateTurnState(game: NovaLunaGame) {
+        if(game.players[0].name == client?.playerName) {
+            updateConnectionState(ConnectionState.MY_TURN)
+        } else {
+            updateConnectionState(ConnectionState.OPPONENT)
+        }
+    }
+
+    fun refreshHostMenuScene() {
+        onAllRefreshables {
+            refreshHostMenuScene()
+        }
     }
 
 }
