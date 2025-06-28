@@ -5,6 +5,8 @@ import service.RootService
 import tools.aqua.bgw.util.Coordinate
 import kotlin.random.Random
 
+const val COST_WEIGHT = 1
+const val GOAL_WEIGHT = 1
 
 /**
  * This class provides functionality related to bot actions.
@@ -13,10 +15,6 @@ import kotlin.random.Random
  *
  * @param [rootService] The [service.RootService] that manages the game state.
  */
-
-const val COST_WEIGHT = 1
-const val GOAL_WEIGHT = 1
-
 class BotService (private val rootService: RootService) {
 
     /**
