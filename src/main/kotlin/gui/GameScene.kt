@@ -719,7 +719,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         }
 
         // Update label
-        currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tiles Left)"
+        currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens - 1} Tiles Left)"
     }
 
     override fun refreshAfterSelectionTrackFilled() {
