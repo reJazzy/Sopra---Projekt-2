@@ -16,8 +16,6 @@ import tools.aqua.bgw.util.Coordinate
  * @param rootService The [RootService] instance to access the other service methods and entity layer
  */
 class NetworkService(private val rootService: RootService) : AbstractRefreshingService() {
-    var joinPlayerType = PlayerType.NETWORK
-    var joinName = "default_name"
 
     companion object {
         /** URL of the BGW net server hosted for SoPra participants */
@@ -47,17 +45,14 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * @throws IllegalStateException if already connected to another game or connection attempt fails
      */
     // TODO: Wird in der GUI aufgerufen, wenn in HostMenuScene der Host Button angeklickt wird
-    fun hostGame(secret: String, name: String, sessionID: String?) {
-        if (!connect(secret, name, true)) {
+    fun hostGame(secret: String, name: String, sessionID: String) {
+        if (!connect(secret, name, client?.playerType)) {
             error("Connection failed $secret $name")
         }
         updateConnectionState(ConnectionState.CONNECTED)
 
-        if (sessionID.isNullOrBlank()) {
-            client?.createGame(GAME_ID, "Welcome!")
-        } else {
-            client?.createGame(GAME_ID, sessionID, "Welcome!")
-        }
+        client?.createGame(GAME_ID, sessionID, "Welcome!")
+
         updateConnectionState(ConnectionState.WAITING_FOR_HOST_CONFIRMATION)
         // TODO: Hier fehlt ein refresh nach jedem Spieler, der gejoined ist
     }
@@ -73,15 +68,12 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      */
     // TODO: Wird in der GUI aufgerufen, wenn in JoinMenuScene der join Button angeklickt wird
     fun joinGame(secret: String, name: String, playerType: PlayerType, sessionID: String) {
-        if (!connect(secret, name, false)) {
+        if (!connect(secret, name, playerType)) {
             error("Connection failed $secret $name")
         }
         updateConnectionState(ConnectionState.CONNECTED)
 
         client?.joinGame(sessionID, "Hello!")
-
-        joinPlayerType = playerType
-        joinName = name
 
         updateConnectionState(ConnectionState.WAITING_FOR_JOIN_CONFIRMATION)
     }
@@ -95,7 +87,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * @throws IllegalArgumentException if secret or name is blank
      * @throws IllegalStateException if already connected to another game
      */
-    private fun connect(secret: String, name: String, isHost : Boolean): Boolean {
+    private fun connect(secret: String, name: String, playerType: PlayerType?): Boolean {
         require(connectionState == ConnectionState.DISCONNECTED && client == null)
         { "already connected to another game" }
 
@@ -107,9 +99,10 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
                 playerName = name,
                 host = SERVER_ADDRESS,
                 secret = secret,
-                isHost = isHost,
                 networkService = this
             )
+
+        newClient.playerType = playerType
 
         return if (newClient.connect()) {
             this.client = newClient
@@ -196,7 +189,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      *
      * @throws IllegalStateException if not currently waiting for an init message
      */
-    fun startNewJoinedGame(message: InitMessage, speed: Int) {
+    fun startNewJoinedGame(message: InitMessage) {
         check(connectionState == ConnectionState.WAITING_FOR_INIT)
         { "not waiting for game init message. " }
 
@@ -204,8 +197,8 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             message.players.map { it.name },
             message.players.map { reverseConvertColor(it.color) },
             message.players.map {
-                if(it.name == joinName) {
-                    when (joinPlayerType) {
+                if(it.name == client?.playerName) {
+                    when (client?.playerType) {
                         PlayerType.RANDOM_BOT -> 1
                         PlayerType.HARD_BOT -> 2
                         else -> 0
@@ -216,7 +209,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             },
             message.isFirstGame,
             false,
-            speed,
+            1,
             true
         )
 
@@ -226,7 +219,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         copyDrawPile(game.drawPile, message.drawPile)
 
         game.moonWheel.slots.add(null)
-
         repeat(11) {
             game.moonWheel.slots.add(game.drawPile.removeLast())
         }
@@ -235,7 +227,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
     }
 
     // TODO: Wird in der GUI aufgerufen, wenn switchTurn angeklickt wird
-    // TODO: Die GUI muss sich dann entsprechend beim placen, den Ort merken, die id vom tile und ob gerefilled wurde
+    // TODO: Das heisst in switchTurn wird sendTurn aufgerufen
     fun sendTurn(tileID: Int, x: Int, y: Int, refillTrack: Boolean) {
         check(connectionState == ConnectionState.MY_TURN) { "Not your turn!" }
 
@@ -271,7 +263,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * Updates the [connectionState] to [newState] and notifies
      * all refreshables via [Refreshable.refreshConnectionState]
      */
-    private fun updateConnectionState(newState: ConnectionState) {
+    fun updateConnectionState(newState: ConnectionState) {
         this.connectionState = newState
         onAllRefreshables {
             refreshConnectionState(newState)
