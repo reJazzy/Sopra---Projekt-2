@@ -649,13 +649,17 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 chosenTile)
         } else{
             selectedTile = chosenTile
-            // enable tile board
+            // Enable only orthogonal tiles on tile board
             for (x in 0 until playerTileGrid.columns) {
                 for (y in 0 until playerTileGrid.rows) {
-                    val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.columns / 2)
-                    if (currentPlayer.playerTileBoard[coord] == null) {
-                        playerTileGrid[x, y]?.isDisabled = false
+                    val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
+                    val hasNeighbor = currentPlayer.playerTileBoard.keys.any { existing ->
+                        (existing.xCoord == coord.xCoord && (existing.yCoord == coord.yCoord - 1 || existing.yCoord == coord.yCoord + 1)) ||
+                                (existing.yCoord == coord.yCoord && (existing.xCoord == coord.xCoord - 1 || existing.xCoord == coord.xCoord + 1))
                     }
+                    val isFree = coord !in currentPlayer.playerTileBoard.keys
+
+                    playerTileGrid[x, y]?.isDisabled = !(isFree && hasNeighbor)
                 }
             }
         }
