@@ -63,7 +63,7 @@ class PlaceTileTest {
         )
 
         //place the neighbor
-        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile)
+        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard)
 
         assertEquals(neighborTile,player.playerTileBoard[neighborCoordinate])
         assertEquals(startTile, player.playerTileBoard[startCoordinate])
@@ -99,7 +99,7 @@ class PlaceTileTest {
             TileColor.RED
         )
 
-        assertFails { rootService.playerActionService.placeTile(neighborCoordinate,neighborTile) }
+        assertFails { rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard) }
 
     }
 
@@ -133,7 +133,7 @@ class PlaceTileTest {
 
         rootService.currentGame = null
 
-        assertFails { rootService.playerActionService.placeTile(neighborCoordinate,neighborTile)}
+        assertFails { rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard) }
     }
 
     /**
@@ -171,7 +171,7 @@ class PlaceTileTest {
         )
 
         //place the neighbor
-        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile)
+        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard)
 
         assertEquals(neighborTile,player.playerTileBoard[neighborCoordinate])
         assertEquals(2,player.playerTileBoard.size)
@@ -214,7 +214,7 @@ class PlaceTileTest {
         )
 
         //place the neighbor
-        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile)
+        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard)
 
         assertEquals(neighborTile,player.playerTileBoard[neighborCoordinate])
         assertEquals(2,player.playerTileBoard.size)
@@ -285,7 +285,7 @@ class PlaceTileTest {
             null,
             TileColor.CYAN
         )
-        rootService.playerActionService.placeTile(neighborCoordinate4,neighborTile4)
+        rootService.playerActionService.placeTile(neighborCoordinate4,neighborTile4, player.playerTileBoard)
 
         assertEquals(5,player.playerTileBoard.size)
         assertEquals(19,player.tokens)
@@ -355,7 +355,7 @@ class PlaceTileTest {
             null,
             TileColor.RED
         )
-        rootService.playerActionService.placeTile(neighborCoordinate4, neighborTile4)
+        rootService.playerActionService.placeTile(neighborCoordinate4, neighborTile4, player.playerTileBoard)
 
         assertEquals(5,player.playerTileBoard.size)
         assertEquals(19,player.tokens)
@@ -425,7 +425,7 @@ class PlaceTileTest {
             null,
             TileColor.BLUE
         )
-        rootService.playerActionService.placeTile(neighborCoordinate4, neighborTile4)
+        rootService.playerActionService.placeTile(neighborCoordinate4, neighborTile4, player.playerTileBoard)
 
         assertEquals(5,player.playerTileBoard.size)
         assertEquals(18,player.tokens)
@@ -467,7 +467,7 @@ class PlaceTileTest {
             TileColor.RED
         )
 
-        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile)
+        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard)
 
         assertEquals(2,player.playerTileBoard.size)
         assertEquals(0,player.tokens)
@@ -495,7 +495,7 @@ class PlaceTileTest {
             null,
             TileColor.YELLOW
         )
-        rootService.playerActionService.placeTile(startCoordinate,startTile)
+        rootService.playerActionService.placeTile(startCoordinate,startTile, player.playerTileBoard)
 
         assertEquals(1,player.playerTileBoard.size)
         assertEquals(startTile,player.playerTileBoard[Coordinate(0,0)])
@@ -544,7 +544,7 @@ class PlaceTileTest {
             null,
             TileColor.RED
         )
-        rootService.playerActionService.placeTile(coordinate3, tile3)
+        rootService.playerActionService.placeTile(coordinate3, tile3, player.playerTileBoard)
 
         val solved = listOf(
             player.playerTileBoard[coordinate1]!!.task1!!.isSolved,
