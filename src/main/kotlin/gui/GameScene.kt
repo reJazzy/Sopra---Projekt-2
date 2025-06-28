@@ -159,9 +159,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 ).apply {
                     onMouseClicked = {
                         if(selectedTile != null) {
-                            // Call placeTile, after spot has been chosen
-                            rootService.playerActionService.placeTile(selectedPlace = Coordinate(x,y),
-                                selectedTile = selectedTile!!)
+                            val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
+                            rootService.playerActionService.placeTile(coord, selectedTile!!)
+
                             // Reset
                             selectedTile = null
                         }
@@ -593,9 +593,12 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     private fun refreshPlayerTileBoard(currentPlayer: Player) {
-        // Reset all fields to base color
-        for (x in 0 until playerTileGrid.columns) {
-            for (y in 0 until playerTileGrid.rows) {
+        val gridSize = playerTileGrid.columns
+        val center = gridSize / 2
+
+        // Reset all fields
+        for (x in 0 until gridSize) {
+            for (y in 0 until gridSize) {
                 val fieldColor = if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
                 playerTileGrid[x, y]?.visual = ColorVisual(fieldColor)
                 playerTileGrid[x, y]?.isDisabled = false
@@ -604,15 +607,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Fill in player tiles
         for ((coord, tile) in currentPlayer.playerTileBoard) {
-            val x = coord.xCoord.toInt()
-            val y = coord.yCoord.toInt()
-            if (x in 0 until playerTileGrid.columns && y in 0 until playerTileGrid.rows) {
-                playerTileGrid[x, y]?.visual = ImageVisual("tiles/%02d.png".format(tile.id))
-                playerTileGrid[x, y]?.isDisabled = true
+            val gridX = coord.xCoord + center
+            val gridY = coord.yCoord + center
+
+            if (gridX.toInt() in 0 until gridSize && gridY.toInt() in 0 until gridSize) {
+                playerTileGrid[gridX.toInt(), gridY.toInt()]?.visual = tileViews[tile].visual
+                playerTileGrid[gridX.toInt(), gridY.toInt()]?.isDisabled = true
             }
         }
     }
-
 
     override fun refreshAfterTileChosen(chosenTile: Tile) {
         val game = rootService.currentGame ?: return
@@ -641,7 +644,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // 2) For first tile: place directly
         if(currentPlayer.playerTileBoard.isEmpty()){
-            rootService.playerActionService.placeTile(Coordinate(0,0),
+            rootService.playerActionService.placeTile(
+                Coordinate(0,0),
                 chosenTile)
         } else{
             selectedTile = chosenTile
