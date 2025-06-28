@@ -1,7 +1,11 @@
 package service
 
+import edu.udo.cs.sopra.ntf.messages.InitMessage
+import edu.udo.cs.sopra.ntf.messages.TurnMessage
+import entity.PlayerType
 import tools.aqua.bgw.net.client.BoardGameClient
 import tools.aqua.bgw.net.client.NetworkLogging
+import tools.aqua.bgw.net.common.annotations.GameActionReceiver
 import tools.aqua.bgw.net.common.notification.PlayerJoinedNotification
 import tools.aqua.bgw.net.common.response.*
 
@@ -24,7 +28,9 @@ class NovaLunaNetworkClient(
     var sessionID: String? = null
 
     /** the name of the opponent player; can be null if no message from the opponent received yet */
-    var otherPlayerName: String? = null
+    var otherPlayers: List<String>? = null
+
+    var playerType : PlayerType? = null
 
     /**
      * Handle a [CreateGameResponse] sent by the server. Will await the guest player when its
@@ -61,7 +67,7 @@ class NovaLunaNetworkClient(
 
         when (response.status) {
             JoinGameResponseStatus.SUCCESS -> {
-                otherPlayerName = response.opponents[0]
+                otherPlayers = response.opponents
                 sessionID = response.sessionID
                 networkService.updateConnectionState(ConnectionState.WAITING_FOR_INIT)
             }
@@ -76,11 +82,12 @@ class NovaLunaNetworkClient(
      * @throws IllegalStateException if not currently expecting any guests to join.
      */
     override fun onPlayerJoined(notification: PlayerJoinedNotification) {
-        check(networkService.connectionState == ConnectionState.WAITING_FOR_GUEST )
+        check(networkService.connectionState == ConnectionState.WAITING_FOR_GUEST)
         { "not awaiting any guests."}
 
-        otherPlayerName = notification.sender
-        networkService.createGame(playerName, notification.sender)
+        otherPlayers?.forEach { name ->
+            notification.sender
+        }
     }
 
     /**
@@ -100,9 +107,26 @@ class NovaLunaNetworkClient(
         }
     }
 
+    /**
+     * handle a [edu.udo.cs.sopra.ntf.messages.InitMessage] sent by the server
+     */
+    @Suppress("UNUSED_PARAMETER", "unused")
+    @GameActionReceiver
+    fun onInitReceived(message: InitMessage, sender: String) {
+        networkService.startNewJoinedGame(message = message)
+    }
+
+    /**
+     * handle a [edu.udo.cs.sopra.ntf.messages.TurnMessage] sent by the server
+     */
+    @Suppress("UNUSED_PARAMETER", "unused")
+    @GameActionReceiver
+    fun onTurnReceived(message: TurnMessage, sender: String) {
+        networkService.receiveTurn(message = message)
+    }
+
     private fun disconnectAndError(message: Any) {
         networkService.disconnect()
         error(message)
     }
-
 }
