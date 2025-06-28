@@ -139,7 +139,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *
      *  @param selectedPlace The coordinates where the tile should be placed.
      *  @param selectedTile The tile that should be placed.
-     *  @param board the player tile board on which the tile should be placed
+     *  @param board The player tile board where the tile should be placed on
      *
      *  @throws IllegalStateException When no game is currently running
      *  @throws IllegalArgumentException When the [selectedPlace] is already occupied by another tile.
