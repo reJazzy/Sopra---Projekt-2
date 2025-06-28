@@ -41,6 +41,8 @@ class BotService (private val rootService: RootService) {
         val currentGame = rootService.currentGame
         checkNotNull(currentGame){"No game is currently running."}
 
+        val activePlayer = currentGame.players[currentGame.currentPlayer]
+
         if (canRefill()){
             if (Random.nextBoolean()){
                 rootService.playerActionService.fillSelectionTrack()
@@ -53,11 +55,13 @@ class BotService (private val rootService: RootService) {
         rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(chosenTile))
 
         if (currentGame.players[currentGame.currentPlayer].playerTileBoard.isEmpty()){
-            rootService.playerActionService.placeTile(Coordinate(0,0), chosenTile)
+            rootService.playerActionService.placeTile(Coordinate(0,0),
+                chosenTile, activePlayer.playerTileBoard)
         }
         else {
             val availableCoordinates = getAvailableCoordinates().shuffled()
-            rootService.playerActionService.placeTile(availableCoordinates.first(), chosenTile)
+            rootService.playerActionService.placeTile(availableCoordinates.first(),
+                chosenTile, activePlayer.playerTileBoard)
         }
     }
 
@@ -69,6 +73,8 @@ class BotService (private val rootService: RootService) {
     private fun doHardTurn() {
         val currentGame = rootService.currentGame
         checkNotNull(currentGame){"No game is currently running."}
+
+        val activePlayer = currentGame.players[currentGame.currentPlayer]
 
         val availableTilesNoRefill = nextThreeTiles()
         val availableTilesWithRefill = mutableListOf<Tile?>()
@@ -109,11 +115,13 @@ class BotService (private val rootService: RootService) {
         if (maxScoreWithRefill.third > maxScoreNoRefill.third) {
             rootService.playerActionService.fillSelectionTrack()
             rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreWithRefill.first))
-            //TODO: placeTile(maxScoreWithRefill.second, maxScoreWithRefill.first,playerTileBoard)
+            rootService.playerActionService.placeTile(maxScoreWithRefill.second,
+                maxScoreWithRefill.first, activePlayer.playerTileBoard)
         }
         else {
             rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreNoRefill.first))
-            //TODO: placeTile(maxScoreNoRefill.second, maxScoreNoRefill.first,playerTileBoard)
+            rootService.playerActionService.placeTile(maxScoreNoRefill.second,
+                maxScoreNoRefill.first, activePlayer.playerTileBoard)
         }
 
     }
@@ -197,7 +205,7 @@ class BotService (private val rootService: RootService) {
             simulatedBoard.putAll(currentGame.players[currentGame.currentPlayer].playerTileBoard)
 
             val solvedTasksBefore = countSolvedTasks(simulatedBoard)
-            //TODO: simulate placeTile(coordinate,tile,simulatedBoard)
+            rootService.playerActionService.placeTile(coordinate, tile, simulatedBoard)
             val solvedTasksAfter = countSolvedTasks(simulatedBoard)
 
             gainPerCoordinate.put(coordinate, solvedTasksAfter - solvedTasksBefore)
