@@ -276,6 +276,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
             game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
         }
+
+        onAllRefreshables { refreshAfterSwitchTurn() }
     }
 
     /**

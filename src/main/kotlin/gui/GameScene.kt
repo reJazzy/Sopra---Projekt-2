@@ -1,5 +1,6 @@
 package gui
 
+import entity.Player
 import entity.Tile
 import entity.PlayerType
 import service.Refreshable
@@ -545,6 +546,40 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Refill button
         refillButtonVisibility()
 
+        // Refresh the current player's tile board
+        refreshPlayerTileBoard(currentPlayer)
+
+        // Update opponent buttons
+        opponentButtons.forEach { (btn, label) ->
+            removeComponents(btn, label)
+        }
+        opponentButtons.clear()
+        opponents.forEachIndexed { index, opponent ->
+            if (index < opponentButtonPositions.size) {
+                val pos = opponentButtonPositions[index]
+                val button = Button(
+                    posX = pos.xCoord, posY = pos.yCoord,
+                    width = 287, height = 114,
+                    visual = ImageVisual("gameScene/opponentBox.png")
+                )
+                val label = Label(
+                    text = opponent.name,
+                    posX = pos.xCoord, posY = pos.yCoord,
+                    width = 287, height = 114,
+                    font = Font(size = 40, color = Color("#FFFFFF"), family = "Just Me Again Down Here"),
+                    alignment = Alignment.CENTER
+                ).apply {
+                    onMouseClicked = {
+                        val actualIdx = game.players.indexOf(opponent)
+                        showPlayerPane(actualIdx)
+                    }
+                }
+
+                addComponents(button, label)
+                opponentButtons += (button to label)
+            }
+        }
+
         wheelViews.forEach { it.isDisabled = false }
 
         // TODO as soon as bot and main are merged: remove "//"
@@ -556,6 +591,28 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 //            this.playAnimation(DelayAnimation(simulationSpeed))
 //        }
     }
+
+    private fun refreshPlayerTileBoard(currentPlayer: Player) {
+        // Reset all fields to base color
+        for (x in 0 until playerTileGrid.columns) {
+            for (y in 0 until playerTileGrid.rows) {
+                val fieldColor = if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
+                playerTileGrid[x, y]?.visual = ColorVisual(fieldColor)
+                playerTileGrid[x, y]?.isDisabled = false
+            }
+        }
+
+        // Fill in player tiles
+        for ((coord, tile) in currentPlayer.playerTileBoard) {
+            val x = coord.xCoord.toInt()
+            val y = coord.yCoord.toInt()
+            if (x in 0 until playerTileGrid.columns && y in 0 until playerTileGrid.rows) {
+                playerTileGrid[x, y]?.visual = ImageVisual("tiles/%02d.png".format(tile.id))
+                playerTileGrid[x, y]?.isDisabled = true
+            }
+        }
+    }
+
 
     override fun refreshAfterTileChosen(chosenTile: Tile) {
         val game = rootService.currentGame ?: return
@@ -656,6 +713,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 playerTileGrid[x, y]?.isDisabled = true
             }
         }
+
+        // Update label
+        currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tiles Left)"
     }
 
     override fun refreshAfterSelectionTrackFilled() {
