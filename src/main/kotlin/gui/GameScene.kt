@@ -6,7 +6,6 @@ import entity.PlayerType
 import service.Refreshable
 import service.RootService
 
-import tools.aqua.bgw.animation.DelayAnimation
 import tools.aqua.bgw.components.ComponentView
 import tools.aqua.bgw.components.container.Area
 import tools.aqua.bgw.components.gamecomponentviews.GameComponentView
@@ -416,20 +415,19 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         playerTokenSlots.clear()
 
         val meeplePos = game.moonWheel.meeplePosition
-        val base = moonWheelSlots[meeplePos]
-        game.players.forEachIndexed { index, player ->
-            // choose the right image
+        val base = moonFaceSlots[meeplePos * 2]
+        val tokenVis = game.players.mapIndexed { index, player ->
             val vis = tokenVisuals[player.playerColor]!!
-            val tv = TokenView(
-                posX   = base.xCoord - TOKEN_SIZE/2,
-                posY   = base.yCoord - TOKEN_SIZE/2 + index * (TOKEN_SIZE + 4),
+            TokenView(
+                posX   = base.xCoord - TOKEN_SIZE/2 + index * 3.0,
+                posY   = base.yCoord - TOKEN_SIZE/2 + index * 3.0,
                 width  = TOKEN_SIZE, height = TOKEN_SIZE,
                 visual = vis
             ).apply { isDisabled = true }
-            addComponents(tv)
-            playerTokenViews += tv
-            playerTokenSlots += meeplePos
+                .also { playerTokenSlots += meeplePos }
         }
+        tokenVis.asReversed().forEach { addComponents(it) }
+        playerTokenViews += tokenVis
 
         // Opponent player buttons
         opponentButtons.clear()
@@ -623,24 +621,23 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // 1) Move the meeple graphic to the slot we just clicked
         if (lastChosenWheelSlot >= 0) {
-            val dest = moonWheelSlots[lastChosenWheelSlot]
-            meepleView.posX = dest.xCoord - meepleView.width  / 2
-            meepleView.posY = dest.yCoord - meepleView.height / 2
+            meepleView.posX = moonWheelSlots[lastChosenWheelSlot].xCoord - meepleView.width  / 2
+            meepleView.posY = moonWheelSlots[lastChosenWheelSlot].yCoord - meepleView.height / 2
         }
-         run {
-             val activePlayerIndex = game.currentPlayer
-             val tileCost = chosenTile.cost
+        run {
+            val activePlayerIndex = game.currentPlayer
+            val tileCost = chosenTile.cost
 
-             val tokenPosition = playerTokenSlots[activePlayerIndex]
-             val newTokenPosition = (tokenPosition + tileCost) % moonFaceSlots.size
-             playerTokenSlots[activePlayerIndex] = newTokenPosition
+            val tokenPosition = playerTokenSlots[activePlayerIndex]
+            val newTokenPosition = (tokenPosition + tileCost) % moonFaceSlots.size
+            playerTokenSlots[activePlayerIndex] = newTokenPosition
 
-             val tokenView = playerTokenViews[activePlayerIndex]
-             val faceSlot = moonFaceSlots[newTokenPosition]
+            val tokenView = playerTokenViews[activePlayerIndex]
+            val faceSlot = moonFaceSlots[newTokenPosition]
 
-             tokenView.posX = faceSlot.xCoord - tokenView.width / 2 + (activePlayerIndex * 4.0)
-             tokenView.posY = faceSlot.yCoord - tokenView.height / 2 + (activePlayerIndex * 4.0)
-         }
+            tokenView.posX = faceSlot.xCoord - tokenView.width / 2 + (activePlayerIndex )
+            tokenView.posY = faceSlot.yCoord - tokenView.height / 2 + (activePlayerIndex )
+        }
 
         // 2) For first tile: place directly
         if(currentPlayer.playerTileBoard.isEmpty()){
@@ -654,12 +651,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 for (y in 0 until playerTileGrid.rows) {
                     val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
                     val hasNeighbor = currentPlayer.playerTileBoard.keys.any { existing ->
-                        (existing.xCoord == coord.xCoord && (existing.yCoord == coord.yCoord - 1 || existing.yCoord == coord.yCoord + 1)) ||
-                                (existing.yCoord == coord.yCoord && (existing.xCoord == coord.xCoord - 1 || existing.xCoord == coord.xCoord + 1))
+                        (existing.xCoord == coord.xCoord && (existing.yCoord == coord.yCoord - 1 ||
+                                existing.yCoord == coord.yCoord + 1)) || (existing.yCoord == coord.yCoord &&
+                                (existing.xCoord == coord.xCoord - 1 || existing.xCoord == coord.xCoord + 1))
                     }
-                    val isFree = coord !in currentPlayer.playerTileBoard.keys
-
-                    playerTileGrid[x, y]?.isDisabled = !(isFree && hasNeighbor)
+                    playerTileGrid[x, y]?.isDisabled = !(coord !in currentPlayer.playerTileBoard.keys && hasNeighbor)
                 }
             }
         }
