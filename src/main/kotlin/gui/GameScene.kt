@@ -141,12 +141,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         }
 
         // Grid
-        val playerTileGrid = GridPane<TokenView>(
+        playerTileGrid = GridPane<TokenView>(
             posX = 0, posY = 0,
             columns = gridSize, rows = gridSize,
             spacing = 2.0,
-            layoutFromCenter = false,
-            visual = ColorVisual(Color("#FFFFFF"))
+            layoutFromCenter = false
         )
 
         // "chess-like" board
@@ -159,8 +158,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 ).apply {
                     onMouseClicked = {
                         if(selectedTile != null) {
+                            // Call placeTile, after spot has been chosen
                             rootService.playerActionService.placeTile(selectedPlace = Coordinate(x,y),
                                 selectedTile = selectedTile!!)
+                            // Reset
                             selectedTile = null
                         }
                     }
@@ -171,9 +172,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // CameraPane around grid
         return CameraPane(
             posX = 895, posY = 146,
-            width = PLAYER_TILE_BOARD_SIZE_W,
-            height = PLAYER_TILE_BOARD_SIZE_H,
-            visual = ColorVisual(Color("#A2B3F6")),
+            width = PLAYER_TILE_BOARD_SIZE_W, height = PLAYER_TILE_BOARD_SIZE_H,
+            visual = ColorVisual(Color("#181929")),
             limitBounds = false,
             target = playerTileGrid
         ).apply {
@@ -300,7 +300,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val paneBackground = Area<GameComponentView>(
             posX = 0.0, posY = 0.0,
             width = this.width, height = this.height,
-            visual = ColorVisual(Color(0, 0, 0, 200))
+            visual = ColorVisual(Color(0, 0, 0, alpha = 200))
         )
         overlayComponents.add(paneBackground)
 
@@ -395,7 +395,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         game.moonWheel.slots.forEachIndexed { index, tile ->
             if (tile != null) {
                 val slot = moonWheelSlots[index]
-                val tv   = tileViews[tile]!!.apply {
+                val tv   = tileViews[tile].apply {
                     posX = slot.xCoord - width/2
                     posY = slot.yCoord - height/2
                     // Make every tile "clickable"
@@ -559,6 +559,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
     override fun refreshAfterTileChosen(chosenTile: Tile) {
         val game = rootService.currentGame ?: return
+        val currentPlayer = game.players[game.currentPlayer]
 
         // 1) Move the meeple graphic to the slot we just clicked
         if (lastChosenWheelSlot >= 0) {
@@ -581,20 +582,22 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
              tokenView.posY = faceSlot.yCoord - tokenView.height / 2 + (activePlayerIndex * 4.0)
          }
 
-        // 2) Auto-place that chosen tile into the very center cell
-        //    by just assigning a new TokenView into the GridPane
-//        playerTileBoard[3, 3] = TokenView(
-//            posX   = 0.0,
-//            posY   = 0.0,
-//            width  = TILE_SIZE,
-//            height = TILE_SIZE,
-//            visual = ImageVisual("tiles/%02d.png".format(chosenTile.id))
-//        ).apply {
-//            isDisabled = true
-//        }
-
-        // 3) Keep the chosen Tile live for the next click on your grid
-        selectedTile = chosenTile
+        // 2) For first tile: place directly
+        if(currentPlayer.playerTileBoard.isEmpty()){
+            rootService.playerActionService.placeTile(Coordinate(0,0),
+                chosenTile)
+        } else{
+            selectedTile = chosenTile
+            // enable tile board
+            for (x in 0 until playerTileGrid.columns) {
+                for (y in 0 until playerTileGrid.rows) {
+                    val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.columns / 2)
+                    if (currentPlayer.playerTileBoard[coord] == null) {
+                        playerTileGrid[x, y]?.isDisabled = false
+                    }
+                }
+            }
+        }
 
         // 4) Now remove **all** the old wheel‐tile views and rebuild from the service state:
         removeComponents(meepleView)
@@ -621,7 +624,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // 5) Re-add the meeple **after** the tiles so it stays on top
         addComponents(meepleView)
-
         wheelViews.forEach { it.isDisabled = true }
 
         // Refill button
@@ -629,10 +631,31 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     override fun refreshAfterTilePlaced(chosenTile: Tile) {
-        // TODO
+        // Get current game and player
+        val game = rootService.currentGame ?: return
+        val currentPlayer = game.players[game.currentPlayer]
 
-        refillButtonVisibility()
-        refreshAfterGameStart()
+        // Coordinate (from previously chosenTile)
+        val placedCoordinate = currentPlayer.playerTileBoard.entries.find { it.value == chosenTile }?.key ?: return
+
+        // Placement in grid
+        val gridSize = playerTileGrid.columns
+        val gridX = placedCoordinate.xCoord + gridSize / 2
+        val gridY = placedCoordinate.yCoord + gridSize / 2
+
+        // Place actual tile (new visual because of chess pattern)
+        val tileView = TokenView(
+            width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
+            visual = tileViews[chosenTile].visual
+        )
+        playerTileGrid[gridX.toInt(), gridY.toInt()] = tileView
+
+        // Disable tiles on the playerTileBoard
+        for (x in 0 until playerTileGrid.columns) {
+            for (y in 0 until playerTileGrid.rows) {
+                playerTileGrid[x, y]?.isDisabled = true
+            }
+        }
     }
 
     override fun refreshAfterSelectionTrackFilled() {
