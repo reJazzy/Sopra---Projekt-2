@@ -166,21 +166,18 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             )
         }
 
-        game.moonWheel.slots.add(null)
-        repeat(11) {
-            game.moonWheel.slots.add(game.drawPile.removeLast())
-        }
-
         val message = InitMessage(
             game.drawPile.map{ it.id },
             isFirstGame,
             networkPlayerList
         )
 
+        rootService.playerActionService.fillSelectionTrack()
+
         updateTurnState(game)
 
         client?.sendGameActionMessage(message)
-        println("Sending InitMessage to guests")
+        println(">>> InitMessage sent to all players!")
     }
 
     /**
@@ -220,10 +217,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         copyDrawPile(game.drawPile, message.drawPile)
 
-        game.moonWheel.slots.add(null)
-        repeat(11) {
-            game.moonWheel.slots.add(game.drawPile.removeLast())
-        }
+        rootService.playerActionService.fillSelectionTrack()
 
         updateTurnState(game)
     }
@@ -309,7 +303,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
     }
 
     private fun updateTurnState(game: NovaLunaGame) {
-        if(game.players[0].name == client?.playerName) {
+        if(game.players[game.currentPlayer].name == client?.playerName) {
             updateConnectionState(ConnectionState.MY_TURN)
         } else {
             updateConnectionState(ConnectionState.OPPONENT)

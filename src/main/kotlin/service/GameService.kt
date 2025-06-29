@@ -236,48 +236,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * @throws IllegalStateException if no game is currently running.
      */
     fun switchTurn() {
-        //save game state and check if a game is running
-        val game = rootService.currentGame
-        checkNotNull(game) {"There is no game currently running"}
-
-        //saves current player
-        val player = game.players[game.currentPlayer]
-
-        // End Game Conditions:
-        // 1. if the draw pile and the moon wheel is empty end the game
-        if (game.drawPile.isEmpty() && game.moonWheel.slots.all { it == null }){
-            endGame()
-            return
-        }
-        // 2. when the player who ends his turn has no more tokens the game ends
-        if (player.tokens==0){
-            endGame()
-            return
-        }
-
-        //if the moon wheel is empty fill it back up from the draw stack
-        if (game.moonWheel.slots.all { it == null }){
-            rootService.playerActionService.fillSelectionTrack()
-        }
-
-        // saves the least amount of travelled distance
-        val minimumTravelled = game.players.minOf{it.travelledDistance}
-        // filters all players with the lowest travelled distance
-        val playersListOfMinDistance = game.players.filter { it.travelledDistance == minimumTravelled }
-
-        // checks if more than one player has the least travelled Distance
-        if (playersListOfMinDistance.size > 1) {
-            //if yes set the player with the highest Height to current player
-            val highestHeightPlayer = playersListOfMinDistance.maxBy { it.height }
-            game.currentPlayer = game.players.indexOf(highestHeightPlayer)
-        }
-        else{
-            //if no simply set the player with the lowest travelled distance to current player
-            val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
-            game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
-        }
-
-        onAllRefreshables { refreshAfterSwitchTurn() }
+        // TODO
     }
 
     /**
