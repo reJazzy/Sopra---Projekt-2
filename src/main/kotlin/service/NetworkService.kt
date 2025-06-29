@@ -9,6 +9,7 @@ import entity.PlayerColor
 import entity.PlayerType
 import entity.Tile
 import tools.aqua.bgw.util.Coordinate
+import kotlin.text.get
 
 /**
  * Service layer class that realizes the necessary logic for sending and receiving messages
@@ -174,7 +175,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         rootService.playerActionService.fillSelectionTrack()
 
-        updateTurnState(game)
+        updateStateAfterTurn(game)
 
         client?.sendGameActionMessage(message)
         println(">>> InitMessage sent to all players!")
@@ -219,7 +220,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         rootService.playerActionService.fillSelectionTrack()
 
-        updateTurnState(game)
+        updateStateAfterTurn(game)
     }
 
     // TODO: Wird in der GUI aufgerufen, wenn switchTurn angeklickt wird
@@ -234,11 +235,13 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         val message = TurnMessage(tileID, x, y, refillTrack)
         client?.sendGameActionMessage(message)
 
-        updateTurnState(game)
+        updateStateAfterTurn(game)
     }
 
     // Die Methode sollte automatisiert durch den Client gecallt werden
     fun receiveTurn(message: TurnMessage) {
+        println(">>> receiveTurn called for ${client?.playerName}")
+
         check(connectionState == ConnectionState.OPPONENT) {
             "Currently not expecting an opponent's turn."
         }
@@ -260,7 +263,13 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             rootService.playerActionService.fillSelectionTrack()
         }
 
-        updateTurnState(game)
+        println(">>> old currentPlayer = ${game.players[game.currentPlayer].name}")
+
+        rootService.gameService.switchTurn()
+
+        println(">>> new currentPlayer = ${game.players[game.currentPlayer].name}")
+
+        updateStateAfterTurn(game)
     }
 
 
@@ -302,10 +311,17 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         drawPile.addAll(reordered)
     }
 
-    private fun updateTurnState(game: NovaLunaGame) {
+    private fun updateStateAfterTurn(game: NovaLunaGame) {
+        println(">>> currentPlayer name is ${game.players[game.currentPlayer].name}")
+        println(">>> checking state for player ${client?.playerName}")
+
         if(game.players[game.currentPlayer].name == client?.playerName) {
+            println(">>> I am the current player. Setting MY_TURN")
+
             updateConnectionState(ConnectionState.MY_TURN)
         } else {
+            println(">>> I am not the current player. Setting OPPONENT")
+
             updateConnectionState(ConnectionState.OPPONENT)
         }
     }

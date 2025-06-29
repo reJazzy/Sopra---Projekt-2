@@ -116,7 +116,7 @@ class NovaLunaNetworkClient(
      * [IllegalStateException] otherwise.
      */
     override fun onGameActionResponse(response: GameActionResponse) {
-        println("hallo sehr gut")
+        println(">>> onGameActionResponse has been called!!!")
         check(networkService.connectionState == ConnectionState.MY_TURN ||
                 networkService.connectionState == ConnectionState.OPPONENT)
         { "not currently playing in a network game."}
@@ -141,6 +141,7 @@ class NovaLunaNetworkClient(
      */
     @GameActionReceiver
     fun onTurnReceived(message: TurnMessage, sender: String) {
+        println("<<< TurnMessage received!")
         networkService.receiveTurn(message = message)
     }
 
