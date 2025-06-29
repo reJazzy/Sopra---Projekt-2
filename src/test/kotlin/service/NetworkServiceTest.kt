@@ -6,6 +6,7 @@ import edu.udo.cs.sopra.ntf.messages.TurnMessage
 import entity.Player
 import entity.PlayerColor
 import entity.PlayerType
+import tools.aqua.bgw.util.Coordinate
 
 class NetworkServiceTest {
 
@@ -103,28 +104,28 @@ class NetworkServiceTest {
         initConnections()
 
         val host = Player(
-            name = "Leon",
+            name = "Test Host",
             height = 0,
             playerType = PlayerType.NETWORK,
-            playerColor = PlayerColor.WHITE
+            playerColor = PlayerColor.BLACK
         )
 
         val player1 = Player(
-            name = "Marcel",
+            name = "Test Guest",
             height = 1,
             playerType = PlayerType.NETWORK,
             playerColor = PlayerColor.WHITE
         )
 
         val player2 = Player(
-            name = "Lisa",
+            name = "Test Guest2",
             height = 2,
             playerType = PlayerType.NETWORK,
             playerColor = PlayerColor.BLUE
         )
 
         val player3 = Player(
-            name = "Elias",
+            name = "Test Guest3",
             height = 3,
             playerType = PlayerType.RANDOM_BOT,
             playerColor = PlayerColor.ORANGE
@@ -138,11 +139,122 @@ class NetworkServiceTest {
             speed = 1
         )
 
+        rootServiceGuest.waitForState(ConnectionState.OPPONENT)
+        rootServiceGuest2.waitForState(ConnectionState.OPPONENT)
+        rootServiceGuest3.waitForState(ConnectionState.MY_TURN)
+
         assertEquals(ConnectionState.OPPONENT, rootServiceHost.networkService.connectionState)
         assertEquals(ConnectionState.OPPONENT, rootServiceGuest.networkService.connectionState)
         assertEquals(ConnectionState.OPPONENT, rootServiceGuest2.networkService.connectionState)
         assertEquals(ConnectionState.MY_TURN, rootServiceGuest3.networkService.connectionState)
 
+        assertEquals(rootServiceHost.currentGame?.drawPile, rootServiceGuest.currentGame?.drawPile)
+        assertEquals(rootServiceGuest.currentGame?.drawPile, rootServiceGuest2.currentGame?.drawPile)
+
+        assertEquals(rootServiceHost.currentGame?.moonWheel?.slots, rootServiceGuest.currentGame?.moonWheel?.slots)
+        assertEquals(rootServiceGuest.currentGame?.moonWheel?.slots, rootServiceGuest2.currentGame?.moonWheel?.slots)
+
+        val hostPlayers = rootServiceHost.currentGame?.players?.map { it.name to it.playerColor }
+        val guestPlayers = rootServiceGuest.currentGame?.players?.map { it.name to it.playerColor }
+        val guest3Players = rootServiceGuest3.currentGame?.players?.map { it.name to it.playerColor }
+
+        assertEquals(hostPlayers, guestPlayers)
+        assertEquals(guest3Players, guestPlayers)
+
+        assertEquals(rootServiceHost.currentGame?.currentPlayer, rootServiceGuest.currentGame?.currentPlayer)
+        assertEquals(rootServiceGuest2.currentGame?.currentPlayer, rootServiceGuest3.currentGame?.currentPlayer)
+
+        assertEquals(rootServiceHost.currentGame?.tokenAmount, rootServiceGuest.currentGame?.tokenAmount)
+        assertEquals(rootServiceGuest2.currentGame?.tokenAmount, rootServiceGuest3.currentGame?.tokenAmount)
+    }
+
+    /**
+     * test if creating a game and sending/receiving the [TurnMessage] works
+     */
+    @Test
+    fun testTurnMessage() {
+        initConnections()
+
+        val host = Player(
+            name = "Test Host",
+            height = 0,
+            playerType = PlayerType.NETWORK,
+            playerColor = PlayerColor.WHITE
+        )
+
+        val player1 = Player(
+            name = "Test Guest",
+            height = 1,
+            playerType = PlayerType.NETWORK,
+            playerColor = PlayerColor.WHITE
+        )
+
+        val player2 = Player(
+            name = "Test Guest2",
+            height = 2,
+            playerType = PlayerType.NETWORK,
+            playerColor = PlayerColor.BLUE
+        )
+
+        val player3 = Player(
+            name = "Test Guest3",
+            height = 3,
+            playerType = PlayerType.RANDOM_BOT,
+            playerColor = PlayerColor.ORANGE
+        )
+
+
+        rootServiceHost.networkService.startNewHostedGame(
+            listOf(player3, player2, player1, host),
+            isFirstGame = true,
+            randomOrder = false,
+            speed = 1
+        )
+
+        rootServiceHost.waitForState(ConnectionState.OPPONENT)
+        rootServiceGuest.waitForState(ConnectionState.OPPONENT)
+        rootServiceGuest2.waitForState(ConnectionState.OPPONENT)
+        rootServiceGuest3.waitForState(ConnectionState.MY_TURN)
+
+        val game3 = rootServiceGuest3.currentGame
+        checkNotNull(game3) { "Game is not initialized yet!" }
+
+        println("currentGame = ${rootServiceGuest3.currentGame}")
+        println("moonWheel = ${game3.moonWheel}")
+        println("slots = ${game3.moonWheel.slots}")
+        println("slot[1] = ${game3.moonWheel.slots[1]}")
+
+        val tile = game3.moonWheel.slots[1]
+        checkNotNull(tile)
+
+        rootServiceGuest3.playerActionService.chooseTile(1)
+        rootServiceGuest3.playerActionService.placeTile(
+            Coordinate(0,0),
+            tile
+        )
+        rootServiceGuest3.gameService.switchTurn()
+        rootServiceGuest3.networkService.sendTurn(
+            tile.id,
+            0,
+            0,
+            false
+        )
+
+        rootServiceGuest2.waitForState(ConnectionState.MY_TURN)
+        rootServiceGuest3.waitForState(ConnectionState.OPPONENT)
+        rootServiceGuest.waitForState(ConnectionState.OPPONENT)
+        rootServiceHost.waitForState(ConnectionState.OPPONENT)
+
+        assertEquals(ConnectionState.OPPONENT, rootServiceHost.networkService.connectionState)
+        assertEquals(ConnectionState.OPPONENT, rootServiceGuest.networkService.connectionState)
+        assertEquals(ConnectionState.MY_TURN, rootServiceGuest2.networkService.connectionState)
+        assertEquals(ConnectionState.OPPONENT, rootServiceGuest3.networkService.connectionState)
+
+        assertEquals(rootServiceHost.currentGame?.moonWheel?.slots, rootServiceGuest.currentGame?.moonWheel?.slots)
+        assertEquals(rootServiceGuest.currentGame?.moonWheel?.slots, rootServiceGuest2.currentGame?.moonWheel?.slots)
+
+        assertEquals(rootServiceHost.currentGame?.currentPlayer, rootServiceGuest.currentGame?.currentPlayer)
+        assertEquals(rootServiceGuest2.currentGame?.currentPlayer, rootServiceGuest3.currentGame?.currentPlayer)
     }
 
     /**
