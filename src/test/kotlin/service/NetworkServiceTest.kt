@@ -7,6 +7,7 @@ import entity.Player
 import entity.PlayerColor
 import entity.PlayerType
 import tools.aqua.bgw.util.Coordinate
+import java.lang.Thread.sleep
 
 class NetworkServiceTest {
 
@@ -211,7 +212,6 @@ class NetworkServiceTest {
             speed = 1
         )
 
-        rootServiceHost.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest2.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest3.waitForState(ConnectionState.MY_TURN)
@@ -232,18 +232,28 @@ class NetworkServiceTest {
             Coordinate(0,0),
             tile
         )
+
+        println(">>> Turn-Reihenfolge Check VORHER:")
+        game3.players.forEach {
+            println("Player: ${it.name}, Distance: ${it.travelledDistance}, Height: ${it.height}")
+        }
+        println(game3.currentPlayer)
         rootServiceGuest3.gameService.switchTurn()
+        println(game3.currentPlayer)
+
+        println(rootServiceGuest3.networkService.connectionState)
         rootServiceGuest3.networkService.sendTurn(
             tile.id,
             0,
             0,
             false
         )
+        println(rootServiceGuest3.networkService.connectionState)
 
+        rootServiceGuest.waitForState(ConnectionState.OPPONENT)
+        rootServiceGuest2.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest2.waitForState(ConnectionState.MY_TURN)
         rootServiceGuest3.waitForState(ConnectionState.OPPONENT)
-        rootServiceGuest.waitForState(ConnectionState.OPPONENT)
-        rootServiceHost.waitForState(ConnectionState.OPPONENT)
 
         assertEquals(ConnectionState.OPPONENT, rootServiceHost.networkService.connectionState)
         assertEquals(ConnectionState.OPPONENT, rootServiceGuest.networkService.connectionState)
@@ -293,7 +303,7 @@ class NetworkServiceTest {
             if (networkService.connectionState == state)
                 return
             else {
-                Thread.sleep(100)
+                sleep(100)
                 timePassed += 100
             }
         }
