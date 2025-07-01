@@ -147,7 +147,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  unless the [Player.playerTileBoard] is completely empty before.
      */
     fun placeTile(selectedPlace: Coordinate, selectedTile: Tile, board: MutableMap<Coordinate,
-            Tile> = rootService.currentGame!!.players[rootService.currentGame!!.currentPlayer].playerTileBoard) {
+            Tile> = getCurrentPlayerBoard()) {
 
         // Get current game and check if it is running
         val game = rootService.currentGame
@@ -426,5 +426,11 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         }
         //Chosen slot is not valid
         return false
+    }
+
+    private fun getCurrentPlayerBoard(): MutableMap<Coordinate, Tile> {
+        val currentGame = rootService.currentGame
+        checkNotNull(currentGame)
+        return currentGame.players[currentGame.currentPlayer].playerTileBoard
     }
 }

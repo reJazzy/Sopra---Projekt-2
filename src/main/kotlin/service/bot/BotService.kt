@@ -15,17 +15,16 @@ const val GOAL_WEIGHT = 1
  *
  * @param [rootService] The [service.RootService] that manages the game state.
  */
-class BotService (private val rootService: RootService) {
+class BotService(private val rootService: RootService) {
 
     /**
      * Checks if the [player] is a bot or not. For [PlayerType.RANDOM_BOT] the method [doRandomTurn]
      * and for [PlayerType.HARD_BOT] the method [doHardTurn] is called.
      */
     fun doBotTurn(player: PlayerType) {
-        if (player == PlayerType.RANDOM_BOT)  {
+        if (player == PlayerType.RANDOM_BOT) {
             doRandomTurn()
-        }
-        else if (player == PlayerType.HARD_BOT)  {
+        } else if (player == PlayerType.HARD_BOT) {
             doHardTurn()
         }
     }
@@ -37,30 +36,34 @@ class BotService (private val rootService: RootService) {
      */
     private fun doRandomTurn() {
         val currentGame = rootService.currentGame
-        checkNotNull(currentGame){"No game is currently running."}
+        checkNotNull(currentGame) { "No game is currently running." }
 
         val activePlayer = currentGame.players[currentGame.currentPlayer]
 
-        if (canRefill()){
-            if (Random.nextBoolean()){
+        if (canRefill()) {
+            if (Random.nextBoolean()) {
                 rootService.playerActionService.fillSelectionTrack()
             }
         }
 
         val chosenTile = nextThreeTiles().shuffled().first()
-        checkNotNull(chosenTile){"Chosen cannot be null."}
+        checkNotNull(chosenTile) { "Chosen cannot be null." }
 
         rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(chosenTile))
 
-        if (currentGame.players[currentGame.currentPlayer].playerTileBoard.isEmpty()){
-            rootService.playerActionService.placeTile(Coordinate(0,0),
-                chosenTile, activePlayer.playerTileBoard)
-        }
-        else {
+        if (currentGame.players[currentGame.currentPlayer].playerTileBoard.isEmpty()) {
+            rootService.playerActionService.placeTile(
+                Coordinate(0, 0),
+                chosenTile, activePlayer.playerTileBoard
+            )
+        } else {
             val availableCoordinates = getAvailableCoordinates().shuffled()
-            rootService.playerActionService.placeTile(availableCoordinates.first(),
-                chosenTile, activePlayer.playerTileBoard)
+            rootService.playerActionService.placeTile(
+                availableCoordinates.first(),
+                chosenTile, activePlayer.playerTileBoard
+            )
         }
+        rootService.gameService.switchTurn()
     }
 
     /**
@@ -70,14 +73,15 @@ class BotService (private val rootService: RootService) {
      */
     private fun doHardTurn() {
         val currentGame = rootService.currentGame
-        checkNotNull(currentGame){"No game is currently running."}
+        checkNotNull(currentGame) { "No game is currently running." }
 
         val activePlayer = currentGame.players[currentGame.currentPlayer]
 
         val availableTilesNoRefill = nextThreeTiles()
         val availableTilesWithRefill = mutableListOf<Tile?>()
+        val wheelRefillable = canRefill()
 
-        if (canRefill()){
+        if (wheelRefillable) {
             val drawPile = mutableListOf<Tile>()
             drawPile.addAll(currentGame.drawPile)
 
@@ -95,38 +99,43 @@ class BotService (private val rootService: RootService) {
             availableTilesWithRefill.removeAll { it == null }
         }
 
-        val scoreNoRefill = mutableListOf<Triple<Tile,Coordinate,Int>>()
-        val scoreWithRefill = mutableListOf<Triple<Tile,Coordinate,Int>>()
+        val scoreNoRefill = mutableListOf<Triple<Tile, Coordinate, Int>>()
+        val scoreWithRefill = mutableListOf<Triple<Tile, Coordinate, Int>>()
 
         for (tile in availableTilesNoRefill) {
             checkNotNull(tile)
-            scoreNoRefill.add(Triple(tile,evaluateTileGain(tile).first,evaluateTileGain(tile).second))
+            scoreNoRefill.add(Triple(tile, evaluateTileGain(tile).first, evaluateTileGain(tile).second))
         }
         for (tile in availableTilesWithRefill) {
             checkNotNull(tile)
-            scoreWithRefill.add(Triple(tile,evaluateTileGain(tile).first,evaluateTileGain(tile).second))
+            scoreWithRefill.add(Triple(tile, evaluateTileGain(tile).first, evaluateTileGain(tile).second))
         }
 
         val maxScoreNoRefill = scoreNoRefill.maxBy { it.third }
-        val maxScoreWithRefill = scoreWithRefill.maxBy { it.third }
 
-        if (maxScoreWithRefill.third > maxScoreNoRefill.third) {
-            rootService.playerActionService.fillSelectionTrack()
-            rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreWithRefill.first))
-            rootService.playerActionService.placeTile(maxScoreWithRefill.second,
-                maxScoreWithRefill.first, activePlayer.playerTileBoard)
-        }
-        else {
+        if (wheelRefillable) {
+            val maxScoreWithRefill = scoreWithRefill.maxBy { it.third }
+            if (maxScoreWithRefill.third > maxScoreNoRefill.third) {
+                rootService.playerActionService.fillSelectionTrack()
+                rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreWithRefill.first))
+                rootService.playerActionService.placeTile(
+                    maxScoreWithRefill.second,
+                    maxScoreWithRefill.first, activePlayer.playerTileBoard
+                )
+            }
+        } else {
             rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreNoRefill.first))
-            rootService.playerActionService.placeTile(maxScoreNoRefill.second,
-                maxScoreNoRefill.first, activePlayer.playerTileBoard)
+            rootService.playerActionService.placeTile(
+                maxScoreNoRefill.second,
+                maxScoreNoRefill.first, activePlayer.playerTileBoard
+            )
         }
-
+        rootService.gameService.switchTurn()
     }
 
     private fun canRefill(): Boolean {
         val currentGame = rootService.currentGame
-        checkNotNull(currentGame){"No game is currently running."}
+        checkNotNull(currentGame) { "No game is currently running." }
 
         var tileCounter = 0
         currentGame.moonWheel.slots.forEach { tile ->
@@ -135,9 +144,9 @@ class BotService (private val rootService: RootService) {
         return tileCounter < 3
     }
 
-    private fun nextThreeTiles(): MutableList<Tile?>{
+    private fun nextThreeTiles(): MutableList<Tile?> {
         val currentGame = rootService.currentGame
-        checkNotNull(currentGame){"No game is currently running."}
+        checkNotNull(currentGame) { "No game is currently running." }
 
         val availableTiles: MutableList<Tile?> = mutableListOf()
         var countTiles = 0
@@ -154,25 +163,25 @@ class BotService (private val rootService: RootService) {
         return availableTiles
     }
 
-    private fun getAvailableCoordinates(): MutableList<Coordinate>{
+    private fun getAvailableCoordinates(): MutableList<Coordinate> {
         val currentGame = rootService.currentGame
-        checkNotNull(currentGame){"No game is currently running."}
+        checkNotNull(currentGame) { "No game is currently running." }
 
         val directionList = listOf(
-            Coordinate(0,-1),
-            Coordinate(0,1),
-            Coordinate(1,0),
-            Coordinate(-1,0),
+            Coordinate(0, -1),
+            Coordinate(0, 1),
+            Coordinate(1, 0),
+            Coordinate(-1, 0),
         )
 
         val tileBoardCoordinates = currentGame.players[currentGame.currentPlayer].playerTileBoard.keys
         val availableCoordinates: MutableList<Coordinate> = mutableListOf()
 
-        for (coordinate in tileBoardCoordinates){
-            for (direction in directionList){
+        for (coordinate in tileBoardCoordinates) {
+            for (direction in directionList) {
                 val availableCoord = coordinate + direction
 
-                if (!availableCoordinates.contains(availableCoord)){
+                if (!availableCoordinates.contains(availableCoord)) {
                     availableCoordinates.add(availableCoord)
                 }
             }
@@ -181,48 +190,55 @@ class BotService (private val rootService: RootService) {
         return availableCoordinates
     }
 
-    private fun evaluateTileGain(tile: Tile): Pair<Coordinate,Int>{
+    private fun evaluateTileGain(tile: Tile): Pair<Coordinate, Int> {
         var score = 0
         val optimalPair = simulatePlaceTile(tile)
         val taskScore = optimalPair.second
         score += taskScore * GOAL_WEIGHT
         score -= tile.cost * COST_WEIGHT
-
         return Pair(optimalPair.first, score)
     }
 
-    private fun simulatePlaceTile(tile: Tile): Pair<Coordinate,Int>{
+    private fun simulatePlaceTile(tile: Tile): Pair<Coordinate, Int> {
         val currentGame = rootService.currentGame
-        checkNotNull(currentGame){"No game is currently running."}
+        checkNotNull(currentGame) { "No game is currently running." }
 
         val availableCoords = getAvailableCoordinates()
         val gainPerCoordinate: MutableMap<Coordinate, Int> = mutableMapOf()
-
-        for (coordinate in availableCoords){
+        if (currentGame.players[currentGame.currentPlayer].playerTileBoard.isEmpty()) {
             val simulatedBoard = mutableMapOf<Coordinate, Tile>()
             simulatedBoard.putAll(currentGame.players[currentGame.currentPlayer].playerTileBoard)
 
             val solvedTasksBefore = countSolvedTasks(simulatedBoard)
-            rootService.playerActionService.placeTile(coordinate, tile, simulatedBoard)
+            rootService.playerActionService.placeTile(Coordinate(0, 0), tile, simulatedBoard)
             val solvedTasksAfter = countSolvedTasks(simulatedBoard)
+            gainPerCoordinate[Coordinate(0, 0)] = solvedTasksAfter - solvedTasksBefore
+        } else {
+            for (coordinate in availableCoords) {
+                val simulatedBoard = mutableMapOf<Coordinate, Tile>()
+                simulatedBoard.putAll(currentGame.players[currentGame.currentPlayer].playerTileBoard)
 
-            gainPerCoordinate.put(coordinate, solvedTasksAfter - solvedTasksBefore)
+                val solvedTasksBefore = countSolvedTasks(simulatedBoard)
+                rootService.playerActionService.placeTile(coordinate, tile, simulatedBoard)
+                val solvedTasksAfter = countSolvedTasks(simulatedBoard)
+                gainPerCoordinate[coordinate] = solvedTasksAfter - solvedTasksBefore
+            }
         }
         val maxCoordinate = gainPerCoordinate.maxBy { it.value }.key
         val maxGain = gainPerCoordinate[maxCoordinate]
+
         checkNotNull(maxGain)
 
-        return Pair(maxCoordinate,maxGain)
+        return Pair(maxCoordinate, maxGain)
     }
 
-    private fun countSolvedTasks(tileBoard: MutableMap<Coordinate, Tile>): Int{
+    private fun countSolvedTasks(tileBoard: MutableMap<Coordinate, Tile>): Int {
         var countSolvedTasks = 0
-        tileBoard.values.forEach{tile ->
+        tileBoard.values.forEach { tile ->
             if (tile.task1 != null && tile.task1.isSolved) countSolvedTasks++
             if (tile.task2 != null && tile.task2.isSolved) countSolvedTasks++
             if (tile.task3 != null && tile.task3.isSolved) countSolvedTasks++
         }
         return countSolvedTasks
     }
-
 }
