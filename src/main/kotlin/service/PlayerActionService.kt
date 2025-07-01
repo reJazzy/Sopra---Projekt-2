@@ -146,7 +146,8 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  @throws IllegalArgumentException When no other tiles are adjacent to [selectedPlace],
      *  unless the [Player.playerTileBoard] is completely empty before.
      */
-    fun placeTile(selectedPlace: Coordinate, selectedTile: Tile, board: MutableMap<Coordinate, Tile>) {
+    fun placeTile(selectedPlace: Coordinate, selectedTile: Tile, board: MutableMap<Coordinate,
+            Tile> = rootService.currentGame!!.players[rootService.currentGame!!.currentPlayer].playerTileBoard) {
 
         // Get current game and check if it is running
         val game = rootService.currentGame
