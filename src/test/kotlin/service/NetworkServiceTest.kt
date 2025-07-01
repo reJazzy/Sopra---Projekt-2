@@ -9,16 +9,23 @@ import entity.PlayerType
 import tools.aqua.bgw.util.Coordinate
 import java.lang.Thread.sleep
 
+/**
+ * Integration tests for the network functionality of the Nova Luna game using multiple simulated clients.
+ *
+ * Verifies correct behavior for:
+ * - Hosting and joining a game session
+ * - Initial game setup via InitMessage
+ * - Turn progression via TurnMessage
+ * - Player disconnects before and after game start
+ * - State synchronization across all connected clients
+ *
+ * Requires an active connection to the BGW network server.
+ */
 class NetworkServiceTest {
-
     private lateinit var rootServiceHost: RootService
     private lateinit var rootServiceGuest: RootService
     private lateinit var rootServiceGuest2: RootService
     private lateinit var rootServiceGuest3: RootService
-
-    companion object {
-        const val NETWORK_SECRET = "neumond25"
-    }
 
     /**
      * Initialize both connections and start the game, so that the players of both games
@@ -47,6 +54,44 @@ class NetworkServiceTest {
         rootServiceGuest3.networkService.joinGame(NETWORK_SECRET, "Test Guest3", sessionID)
         rootServiceGuest3.waitForState(ConnectionState.WAITING_FOR_INIT)
 
+    }
+
+    private fun setGame() {
+        val host = Player(
+            name = "Test Host",
+            height = 0,
+            playerType = PlayerType.NETWORK,
+            playerColor = PlayerColor.BLACK
+        )
+
+        val player1 = Player(
+            name = "Test Guest",
+            height = 1,
+            playerType = PlayerType.NETWORK,
+            playerColor = PlayerColor.WHITE
+        )
+
+        val player2 = Player(
+            name = "Test Guest2",
+            height = 2,
+            playerType = PlayerType.NETWORK,
+            playerColor = PlayerColor.BLUE
+        )
+
+        val player3 = Player(
+            name = "Test Guest3",
+            height = 3,
+            playerType = PlayerType.RANDOM_BOT,
+            playerColor = PlayerColor.ORANGE
+        )
+
+        // start game
+        rootServiceHost.networkService.startNewHostedGame(
+            listOf(player3, player2, player1, host),
+            isFirstGame = true,
+            randomOrder = false,
+            speed = 1
+        )
     }
 
     /**
@@ -104,54 +149,24 @@ class NetworkServiceTest {
     fun testInitMessage() {
         initConnections()
 
-        val host = Player(
-            name = "Test Host",
-            height = 0,
-            playerType = PlayerType.NETWORK,
-            playerColor = PlayerColor.BLACK
-        )
+        setGame()
 
-        val player1 = Player(
-            name = "Test Guest",
-            height = 1,
-            playerType = PlayerType.NETWORK,
-            playerColor = PlayerColor.WHITE
-        )
-
-        val player2 = Player(
-            name = "Test Guest2",
-            height = 2,
-            playerType = PlayerType.NETWORK,
-            playerColor = PlayerColor.BLUE
-        )
-
-        val player3 = Player(
-            name = "Test Guest3",
-            height = 3,
-            playerType = PlayerType.RANDOM_BOT,
-            playerColor = PlayerColor.ORANGE
-        )
-
-
-        rootServiceHost.networkService.startNewHostedGame(
-            listOf(player3, player2, player1, host),
-            isFirstGame = true,
-            randomOrder = false,
-            speed = 1
-        )
-
+        // wait for states (gives players enough time to update their game)
         rootServiceGuest.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest2.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest3.waitForState(ConnectionState.MY_TURN)
 
+        // check if all states are correctly set after receiving InitMessage
         assertEquals(ConnectionState.OPPONENT, rootServiceHost.networkService.connectionState)
         assertEquals(ConnectionState.OPPONENT, rootServiceGuest.networkService.connectionState)
         assertEquals(ConnectionState.OPPONENT, rootServiceGuest2.networkService.connectionState)
         assertEquals(ConnectionState.MY_TURN, rootServiceGuest3.networkService.connectionState)
 
+        // check if the drawPile is identical set in all games
         assertEquals(rootServiceHost.currentGame?.drawPile, rootServiceGuest.currentGame?.drawPile)
         assertEquals(rootServiceGuest.currentGame?.drawPile, rootServiceGuest2.currentGame?.drawPile)
 
+        // check if the moonWheel is identical set in all games
         assertEquals(rootServiceHost.currentGame?.moonWheel?.slots, rootServiceGuest.currentGame?.moonWheel?.slots)
         assertEquals(rootServiceGuest.currentGame?.moonWheel?.slots, rootServiceGuest2.currentGame?.moonWheel?.slots)
 
@@ -159,12 +174,15 @@ class NetworkServiceTest {
         val guestPlayers = rootServiceGuest.currentGame?.players?.map { it.name to it.playerColor }
         val guest3Players = rootServiceGuest3.currentGame?.players?.map { it.name to it.playerColor }
 
+        // check if all colors and names are identical in all games
         assertEquals(hostPlayers, guestPlayers)
         assertEquals(guest3Players, guestPlayers)
 
+        // check if in all games, the currentPlayer is the same
         assertEquals(rootServiceHost.currentGame?.currentPlayer, rootServiceGuest.currentGame?.currentPlayer)
         assertEquals(rootServiceGuest2.currentGame?.currentPlayer, rootServiceGuest3.currentGame?.currentPlayer)
 
+        // check if in all games, the tokenAmount is the same
         assertEquals(rootServiceHost.currentGame?.tokenAmount, rootServiceGuest.currentGame?.tokenAmount)
         assertEquals(rootServiceGuest2.currentGame?.tokenAmount, rootServiceGuest3.currentGame?.tokenAmount)
     }
@@ -176,42 +194,9 @@ class NetworkServiceTest {
     fun testTurnMessage() {
         initConnections()
 
-        val host = Player(
-            name = "Test Host",
-            height = 0,
-            playerType = PlayerType.NETWORK,
-            playerColor = PlayerColor.WHITE
-        )
+        setGame()
 
-        val player1 = Player(
-            name = "Test Guest",
-            height = 1,
-            playerType = PlayerType.NETWORK,
-            playerColor = PlayerColor.WHITE
-        )
-
-        val player2 = Player(
-            name = "Test Guest2",
-            height = 2,
-            playerType = PlayerType.NETWORK,
-            playerColor = PlayerColor.BLUE
-        )
-
-        val player3 = Player(
-            name = "Test Guest3",
-            height = 3,
-            playerType = PlayerType.RANDOM_BOT,
-            playerColor = PlayerColor.ORANGE
-        )
-
-
-        rootServiceHost.networkService.startNewHostedGame(
-            listOf(player3, player2, player1, host),
-            isFirstGame = true,
-            randomOrder = false,
-            speed = 1
-        )
-
+        // wait for states (gives players enough time to update their game)
         rootServiceGuest.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest2.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest3.waitForState(ConnectionState.MY_TURN)
@@ -227,6 +212,7 @@ class NetworkServiceTest {
         val tile = game3.moonWheel.slots[1]
         checkNotNull(tile)
 
+        // choose and place a tile
         rootServiceGuest3.playerActionService.chooseTile(1)
         rootServiceGuest3.playerActionService.placeTile(
             Coordinate(0,0),
@@ -237,6 +223,7 @@ class NetworkServiceTest {
         game3.players.forEach {
             println("Player: ${it.name}, Distance: ${it.travelledDistance}, Height: ${it.height}")
         }
+        // switch turn
         println(game3.currentPlayer)
         rootServiceGuest3.gameService.switchTurn()
         println(game3.currentPlayer)
@@ -250,19 +237,23 @@ class NetworkServiceTest {
         )
         println(rootServiceGuest3.networkService.connectionState)
 
+        // wait for states (gives players enough time to update their game)
         rootServiceGuest.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest2.waitForState(ConnectionState.OPPONENT)
         rootServiceGuest2.waitForState(ConnectionState.MY_TURN)
         rootServiceGuest3.waitForState(ConnectionState.OPPONENT)
 
+        // check if all states are correctly updated after receiving TurnMessage
         assertEquals(ConnectionState.OPPONENT, rootServiceHost.networkService.connectionState)
         assertEquals(ConnectionState.OPPONENT, rootServiceGuest.networkService.connectionState)
         assertEquals(ConnectionState.MY_TURN, rootServiceGuest2.networkService.connectionState)
         assertEquals(ConnectionState.OPPONENT, rootServiceGuest3.networkService.connectionState)
 
+        // check if the moonWheel is identical updated in all games
         assertEquals(rootServiceHost.currentGame?.moonWheel?.slots, rootServiceGuest.currentGame?.moonWheel?.slots)
         assertEquals(rootServiceGuest.currentGame?.moonWheel?.slots, rootServiceGuest2.currentGame?.moonWheel?.slots)
 
+        // check if the currentPlayer is correctly set to the next currentPlayer in all games
         assertEquals(rootServiceHost.currentGame?.currentPlayer, rootServiceGuest.currentGame?.currentPlayer)
         assertEquals(rootServiceGuest2.currentGame?.currentPlayer, rootServiceGuest3.currentGame?.currentPlayer)
     }
@@ -285,18 +276,6 @@ class NetworkServiceTest {
         assertNull(rootServiceGuest.networkService.client)
     }
 
-    /**
-     * busy waiting for the game represented by this [RootService] to reach the desired network [state].
-     * Polls the desired state every 100 ms until the [timeout] is reached.
-     *
-     * This is a simplification hack for testing purposes, so that tests can be linearized on
-     * a single thread.
-     *
-     * @param state the desired network state to reach
-     * @param timeout maximum milliseconds to wait (default: 100000)
-     *
-     * @throws IllegalStateException if desired state is not reached within the [timeout]
-     */
     private fun RootService.waitForState(state: ConnectionState, timeout: Int = 10000) {
         var timePassed = 0
         while (timePassed < timeout) {
@@ -308,6 +287,11 @@ class NetworkServiceTest {
             }
         }
         error("Did not arrive at state $state after waiting $timeout ms")
+    }
+
+    /** the network secret code */
+    companion object {
+        const val NETWORK_SECRET = "neumond25"
     }
 
 }

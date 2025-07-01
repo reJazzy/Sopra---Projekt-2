@@ -18,14 +18,6 @@ import tools.aqua.bgw.util.Coordinate
  */
 class NetworkService(private val rootService: RootService) : AbstractRefreshingService() {
 
-    companion object {
-        /** URL of the BGW net server hosted for SoPra participants */
-        const val SERVER_ADDRESS = "sopra.cs.tu-dortmund.de:80/bgw-net/connect"
-
-        /** Name of the game as registered with the server */
-        const val GAME_ID = "NovaLuna"
-    }
-
     /** Network client. Nullable for offline games. */
     var client: NovaLunaNetworkClient? = null
         private set
@@ -187,7 +179,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * This method should be called from the [NovaLunaNetworkClient] when the host sends the init message.
      * See [NovaLunaNetworkClient.onInitReceived].
      *
-     * @param message [InitMessage] (please look up yourself what it contains)
+     * @param message [InitMessage] (please look up yourself what data it contains)
      *
      * @throws IllegalStateException if not currently waiting for an init message
      */
@@ -228,13 +220,15 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
     // TODO: Wird im GameService in der Methode SwitchTurn() gecallt
     /**
      * Creates the [TurnMessage] that will be sent to all players, that are not currently on their move.
+     * [connectionState] needs to be [ConnectionState.MY_TURN].
+     * This method should be called from [GameService.switchTurn] when the player made his full turn.
      *
      * @param tileID contains the [Tile.id] of the placed card (the card, that the currentPlayer placed on his board)
      * @param x coordinate of the placed tile
      * @param y coordinate of the placed tile
      * @param refillTrack indicator if the currentPlayer refilled the track OR the track was refilled automatically
      *
-     * @throws
+     * @throws IllegalStateException if player made this turn himself (sendTurn should only be received by OPPONENT)
      */
     fun sendTurn(tileID: Int, x: Int, y: Int, refillTrack: Boolean) {
         check(connectionState == ConnectionState.MY_TURN) { "Not your turn!" }
@@ -249,7 +243,13 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         updateStateAfterTurn(game)
     }
 
-    // Die Methode sollte automatisiert durch den Client gecallt werden
+    /**
+     * Updates the currentGame by the data given by the [TurnMessage] sent by the last currentPlayer.
+     * [connectionState] needs to be [ConnectionState.OPPONENT].
+     * This method should be called from [NovaLunaNetworkClient.onTurnReceived] when the currentPlayer made his turn.
+     *
+     * @param message [TurnMessage] (please look up yourself what data it contains)
+     */
     fun receiveTurn(message: TurnMessage) {
         println(">>> receiveTurn called for ${client?.playerName}")
 
@@ -295,6 +295,17 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         }
     }
 
+    /**
+     * Function that will be called, if a player joins or leave while the host is in
+     * [ConnectionState.WAITING_FOR_GUEST]. It calls the refreshHostMenuScene which should update the HostMenuScene
+     * and display all players, that are connected to the given session (before actually starting the game).
+     */
+    fun refreshHostMenuScene() {
+        onAllRefreshables {
+            refreshHostMenuScene()
+        }
+    }
+
     private fun convertColor(playerColor: PlayerColor): Color {
         return when (playerColor) {
             PlayerColor.ORANGE -> Color.ORANGE
@@ -337,10 +348,13 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         }
     }
 
-    fun refreshHostMenuScene() {
-        onAllRefreshables {
-            refreshHostMenuScene()
-        }
+    /** contains the Server Address and the game id */
+    companion object {
+        /** URL of the BGW net server hosted for SoPra participants */
+        const val SERVER_ADDRESS = "sopra.cs.tu-dortmund.de:80/bgw-net/connect"
+
+        /** Name of the game as registered with the server */
+        const val GAME_ID = "NovaLuna"
     }
 
 }
