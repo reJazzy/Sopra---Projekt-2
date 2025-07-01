@@ -9,7 +9,6 @@ import entity.PlayerColor
 import entity.PlayerType
 import entity.Tile
 import tools.aqua.bgw.util.Coordinate
-import kotlin.text.get
 
 /**
  * Service layer class that realizes the necessary logic for sending and receiving messages
@@ -56,7 +55,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         client?.createGame(GAME_ID, sessionID, "Welcome!")
 
         updateConnectionState(ConnectionState.WAITING_FOR_HOST_CONFIRMATION)
-        // TODO: Hier fehlt ein refresh nach jedem Spieler, der gejoined ist
     }
 
     /**
@@ -132,8 +130,10 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * This method should be called from the [NovaLunaNetworkClient] when for every guests the joined notification
      * arrived. See [NovaLunaNetworkClient.onPlayerJoined].
      *
-     * @param hostPlayerName player name of the host player
-     * @param guestPlayerName player name of the guest player
+     * @param playerList list of all player the game will be hosted with
+     * @param isFirstGame indicator if played game is the first game
+     * @param randomOrder indicator if playerList should be shuffled before start
+     * @param speed sets the speed of the bots, if some are in the game
      *
      * @throws IllegalStateException if [connectionState] != [ConnectionState.WAITING_FOR_GUEST]
      */
@@ -187,6 +187,8 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * This method should be called from the [NovaLunaNetworkClient] when the host sends the init message.
      * See [NovaLunaNetworkClient.onInitReceived].
      *
+     * @param message [InitMessage] (please look up yourself what it contains)
+     *
      * @throws IllegalStateException if not currently waiting for an init message
      */
     fun startNewJoinedGame(message: InitMessage) {
@@ -223,8 +225,17 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         updateStateAfterTurn(game)
     }
 
-    // TODO: Wird in der GUI aufgerufen, wenn switchTurn angeklickt wird
-    // TODO: Das heisst in switchTurn wird sendTurn aufgerufen
+    // TODO: Wird im GameService in der Methode SwitchTurn() gecallt
+    /**
+     * Creates the [TurnMessage] that will be sent to all players, that are not currently on their move.
+     *
+     * @param tileID contains the [Tile.id] of the placed card (the card, that the currentPlayer placed on his board)
+     * @param x coordinate of the placed tile
+     * @param y coordinate of the placed tile
+     * @param refillTrack indicator if the currentPlayer refilled the track OR the track was refilled automatically
+     *
+     * @throws
+     */
     fun sendTurn(tileID: Int, x: Int, y: Int, refillTrack: Boolean) {
         check(connectionState == ConnectionState.MY_TURN) { "Not your turn!" }
 
