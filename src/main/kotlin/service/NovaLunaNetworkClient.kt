@@ -32,13 +32,12 @@ class NovaLunaNetworkClient(
     /** the name of the opponent player; can be null if no message from the opponent received yet */
     var otherPlayers: List<String>? = null
 
+    /** the [PlayerType] of the playerName */
     var playerType : PlayerType? = null
 
     /**
      * Handle a [CreateGameResponse] sent by the server. Will await the guest player when its
-     * status is [CreateGameResponseStatus.SUCCESS]. As recovery from network problems is not
-     * implemented in NetWar, the method disconnects from the server and throws an
-     * [IllegalStateException] otherwise.
+     * status is [CreateGameResponseStatus.SUCCESS] otherwise [IllegalStateException].
      *
      * @throws IllegalStateException if status != success or currently not waiting for a game creation response.
      */
@@ -57,9 +56,7 @@ class NovaLunaNetworkClient(
 
     /**
      * Handle a [JoinGameResponse] sent by the server. Will await the init message when its
-     * status is [JoinGameResponseStatus.SUCCESS]. As recovery from network problems is not
-     * implemented in NetWar, the method disconnects from the server and throws an
-     * [IllegalStateException] otherwise.
+     * status is [JoinGameResponseStatus.SUCCESS] otherwise [IllegalStateException].
      *
      * @throws IllegalStateException if status != success or currently not waiting for a join game response.
      */
@@ -80,7 +77,7 @@ class NovaLunaNetworkClient(
     /**
      * Handle a [PlayerLeftNotification] sent by the server.
      *
-     * @throws IllegalStateException if not currently expecting any guests to join.
+     * @throws IllegalStateException if not currently expecting any guests to join (in a running game).
      */
     override fun onPlayerJoined(notification: PlayerJoinedNotification) {
         check(networkService.connectionState == ConnectionState.WAITING_FOR_GUEST ||
@@ -93,7 +90,7 @@ class NovaLunaNetworkClient(
     /**
      * Handle a [PlayerLeftNotification] sent by the server.
      *
-     * @throws IllegalStateException if not currently expecting any guests to leave.
+     * @throws IllegalStateException if not currently expecting any guests to leave (in a running game).
      */
     override fun onPlayerLeft(notification: PlayerLeftNotification) {
         check(networkService.connectionState == ConnectionState.WAITING_FOR_GUEST ||
@@ -111,9 +108,7 @@ class NovaLunaNetworkClient(
 
     /**
      * Handle a [GameActionResponse] sent by the server. Does nothing when its
-     * status is [GameActionResponseStatus.SUCCESS]. As recovery from network problems is not
-     * implemented in NetWar, the method disconnects from the server and throws an
-     * [IllegalStateException] otherwise.
+     * status is [GameActionResponseStatus.SUCCESS] otherwise [IllegalStateException].
      */
     override fun onGameActionResponse(response: GameActionResponse) {
         println(">>> onGameActionResponse has been called!!!")
@@ -131,6 +126,7 @@ class NovaLunaNetworkClient(
      * handle a [edu.udo.cs.sopra.ntf.messages.InitMessage] sent by the server
      */
     @GameActionReceiver
+    @Suppress("UNUSED_PARAMETER", "unused")
     fun onInitReceived(message: InitMessage, sender: String) {
         println("<<< InitMessage received!")
         networkService.startNewJoinedGame(message)
@@ -140,6 +136,7 @@ class NovaLunaNetworkClient(
      * handle a [edu.udo.cs.sopra.ntf.messages.TurnMessage] sent by the server
      */
     @GameActionReceiver
+    @Suppress("UNUSED_PARAMETER", "unused")
     fun onTurnReceived(message: TurnMessage, sender: String) {
         println("<<< TurnMessage received!")
         networkService.receiveTurn(message = message)
