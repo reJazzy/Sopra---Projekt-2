@@ -123,6 +123,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         // TODO adding starting metadata to gameLog
 
+        switchTurn()
+
         onAllRefreshables {
             refreshAfterGameStart()
         }
@@ -276,6 +278,11 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
             game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
         }
+
+        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+
+        onAllRefreshables { refreshAfterSwitchTurn() }
+
     }
 
     /**
