@@ -47,7 +47,7 @@ class LocalMenuScene1 (private val rootService: RootService) : MenuScene(width =
         visual = ImageVisual("localMenuScene1/loadButton.png")
     ).apply {
         onMouseClicked = {
-            // TODO: load previous game and display game scene
+            // TODO load previous game and display game scene
         }
     }
 
@@ -58,7 +58,6 @@ class LocalMenuScene1 (private val rootService: RootService) : MenuScene(width =
         visual = ImageVisual("localMenuScene1/playNewGameButton.png")
     ).apply {
         onMouseClicked = {
-            // TODO: set "first game = TRUE"
             NovaLunaApplication.showMenuScene(LocalMenuScene2(rootService))
         }
     }
