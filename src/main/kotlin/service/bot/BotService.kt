@@ -86,7 +86,7 @@ class BotService(private val rootService: RootService) {
             val drawPile = mutableListOf<Tile>()
             drawPile.addAll(currentGame.drawPile)
 
-            var i = currentGame.moonWheel.meeplePosition + 1 % 12
+            var i = (currentGame.moonWheel.meeplePosition + 1) % 12
 
             repeat(3) {
                 availableTilesWithRefill.add(currentGame.moonWheel.slots[i])
