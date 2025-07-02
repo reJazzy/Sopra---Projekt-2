@@ -147,7 +147,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  unless the [Player.playerTileBoard] is completely empty before.
      */
     fun placeTile(selectedPlace: Coordinate, selectedTile: Tile, board: MutableMap<Coordinate,
-            Tile> = getCurrentPlayerBoard()) {
+            Tile> = getCurrentPlayerBoard(), isSimulation: Boolean = false) {
 
         // Get current game and check if it is running
         val game = rootService.currentGame
@@ -217,7 +217,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
         //TODO game log
 
-        onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
+        if(!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
 
     }
 

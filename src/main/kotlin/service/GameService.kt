@@ -123,11 +123,11 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         // TODO adding starting metadata to gameLog
 
-        switchTurn()
-
         onAllRefreshables {
             refreshAfterGameStart()
         }
+
+        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
     }
 
     /**

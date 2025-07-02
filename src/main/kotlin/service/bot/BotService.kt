@@ -210,7 +210,7 @@ class BotService(private val rootService: RootService) {
             simulatedBoard.putAll(currentGame.players[currentGame.currentPlayer].playerTileBoard)
 
             val solvedTasksBefore = countSolvedTasks(simulatedBoard)
-            rootService.playerActionService.placeTile(Coordinate(0, 0), tile, simulatedBoard)
+            rootService.playerActionService.placeTile(Coordinate(0, 0), tile, simulatedBoard, true)
             val solvedTasksAfter = countSolvedTasks(simulatedBoard)
             gainPerCoordinate[Coordinate(0, 0)] = solvedTasksAfter - solvedTasksBefore
         } else {
@@ -219,7 +219,7 @@ class BotService(private val rootService: RootService) {
                 simulatedBoard.putAll(currentGame.players[currentGame.currentPlayer].playerTileBoard)
 
                 val solvedTasksBefore = countSolvedTasks(simulatedBoard)
-                rootService.playerActionService.placeTile(coordinate, tile, simulatedBoard)
+                rootService.playerActionService.placeTile(coordinate, tile, simulatedBoard, true)
                 val solvedTasksAfter = countSolvedTasks(simulatedBoard)
                 gainPerCoordinate[coordinate] = solvedTasksAfter - solvedTasksBefore
             }
