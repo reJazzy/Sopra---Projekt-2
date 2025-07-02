@@ -86,9 +86,18 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         val moonWheelTiles: MutableList<Tile?> = mutableListOf()
         // 0 should be empty at start because it's always the starting meeplePosition
         moonWheelTiles.add(null)
-        repeat(11) {
-            moonWheelTiles.add(tilePile.removeLast())
+        // Only adds tiles to the moonWheel if it's a local game. In a network game the drawPile needs to be
+        // synced up first.
+        if (!isNetwork) {
+            repeat(11) {
+                moonWheelTiles.add(tilePile.removeLast())
+            }
+        } else {
+            repeat(11) {
+                moonWheelTiles.add(null)
+            }
         }
+
         val moonWheel = MoonWheel(moonWheelTiles)
 
         // Initializing the game.

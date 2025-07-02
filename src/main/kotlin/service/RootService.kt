@@ -18,6 +18,11 @@ class RootService{
     val playerActionService = PlayerActionService(this)
 
     /**
+     * The connected [NetworkService] for this rootService.
+     */
+    val networkService = NetworkService(this)
+
+    /**
      * The currently active [entity.NovaLunaGame]. Can be `null` if no game has started yet.
      */
     var currentGame: NovaLunaGame? = null
@@ -30,6 +35,7 @@ class RootService{
     fun addRefreshable(newRefreshable: Refreshable) {
         gameService.addRefreshable(newRefreshable)
         playerActionService.addRefreshable(newRefreshable)
+        networkService.addRefreshable(newRefreshable)
     }
 
     /**

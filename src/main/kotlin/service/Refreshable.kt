@@ -59,4 +59,17 @@ interface Refreshable {
      * @param chosenTile The tile that was previously chosen and now placed.
      */
     fun refreshAfterTilePlaced(chosenTile: Tile) {}
+
+    /**
+     * Called after a player joins or leaves the host menu scene
+     * TODO: Implementierung in GUI fehlt noch
+     */
+    fun refreshHostMenuScene() {}
+
+    /**
+     * Called after the state of a running network game has changed
+     *
+     * @param state the information to show
+     */
+    fun refreshConnectionState(state: ConnectionState) {}
 }
