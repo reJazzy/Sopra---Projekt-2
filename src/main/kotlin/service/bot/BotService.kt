@@ -7,6 +7,7 @@ import kotlin.random.Random
 
 const val COST_WEIGHT = 1
 const val GOAL_WEIGHT = 1
+const val COLOR_WEIGHT = 1
 
 /**
  * This class provides functionality related to bot actions.
@@ -120,17 +121,21 @@ class BotService(private val rootService: RootService) {
             if (maxScoreWithRefill.third > maxScoreNoRefill.third) {
                 rootService.playerActionService.fillSelectionTrack()
                 rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreWithRefill.first))
-                rootService.playerActionService.placeTile(
-                    maxScoreWithRefill.second,
-                    maxScoreWithRefill.first, activePlayer.playerTileBoard
-                )
+                if (maxScoreWithRefill.second != Coordinate(0, 0)) {
+                    rootService.playerActionService.placeTile(
+                        maxScoreWithRefill.second,
+                        maxScoreWithRefill.first, activePlayer.playerTileBoard
+                    )
+                }
             }
         } else {
             rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreNoRefill.first))
-            rootService.playerActionService.placeTile(
-                maxScoreNoRefill.second,
-                maxScoreNoRefill.first, activePlayer.playerTileBoard
-            )
+            if (maxScoreNoRefill.second != Coordinate(0, 0)) {
+                rootService.playerActionService.placeTile(
+                    maxScoreNoRefill.second,
+                    maxScoreNoRefill.first, activePlayer.playerTileBoard
+                )
+            }
         }
         rootService.gameService.switchTurn()
     }
@@ -195,9 +200,14 @@ class BotService(private val rootService: RootService) {
     private fun evaluateTileGain(tile: Tile): Pair<Coordinate, Int> {
         var score = 0
         val optimalPair = simulatePlaceTile(tile)
+
+        val colorScore = evaluateColor(tile)
         val taskScore = optimalPair.second
+        val tileScore = tile.cost
+
         score += taskScore * GOAL_WEIGHT
-        score -= tile.cost * COST_WEIGHT
+        score += colorScore * COLOR_WEIGHT
+        score -= tileScore * COST_WEIGHT
         return Pair(optimalPair.first, score)
     }
 
@@ -242,5 +252,29 @@ class BotService(private val rootService: RootService) {
             if (tile.task3 != null && tile.task3.isSolved) countSolvedTasks++
         }
         return countSolvedTasks
+    }
+
+    private fun evaluateColor(tile: Tile): Int {
+        val game = rootService.currentGame
+        checkNotNull(game)
+        val playerTileBoard = game.players[game.currentPlayer].playerTileBoard
+        val tileColor = tile.tileColor
+        return countColor(playerTileBoard, tileColor)
+    }
+
+    private fun countColor(tileBoard: MutableMap<Coordinate, Tile>, color: TileColor): Int {
+        var count = 0
+        tileBoard.values.forEach { tile ->
+            if (tile.task1 != null && !tile.task1.isSolved) {
+                count += tile.task1.tileDots.count { it == color }
+            }
+            if (tile.task2 != null && !tile.task2.isSolved) {
+                count += tile.task2.tileDots.count { it == color }
+            }
+            if (tile.task3 != null && !tile.task3.isSolved) {
+                count += tile.task3.tileDots.count { it == color }
+            }
+        }
+        return count
     }
 }
