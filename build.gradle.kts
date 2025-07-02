@@ -32,9 +32,15 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test-junit5"))
+<<<<<<< HEAD
     implementation(group = "tools.aqua", name = "bgw-gui", version = "0.10")
     implementation(group = "tools.aqua", name = "bgw-net-common", version = "0.10")
     implementation(group = "tools.aqua", name = "bgw-net-client", version = "0.10")
+=======
+    implementation(group = "tools.aqua", name = "bgw-gui", version = bgwVersion)
+    implementation(group = "tools.aqua", name = "bgw-net-common", version = bgwVersion)
+    implementation(group = "tools.aqua", name = "bgw-net-client", version = bgwVersion)
+>>>>>>> d0047ca (build für netzwerk angepasst)
     implementation(group = "edu.udo.cs.sopra", name = "ntf", version = "1.0")
 }
 
