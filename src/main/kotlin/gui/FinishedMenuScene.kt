@@ -9,6 +9,7 @@ import tools.aqua.bgw.core.MenuScene
 import tools.aqua.bgw.visual.ImageVisual
 import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
+import tools.aqua.bgw.components.uicomponents.TextArea
 import tools.aqua.bgw.components.uicomponents.UIComponent
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.core.Color
@@ -26,7 +27,7 @@ class FinishedMenuScene(private val rootService: RootService) : MenuScene(width 
     // Title of the scene
     private val finishedMenuSceneTitle = Label(
         text = "Final Placement",
-        posX = 665, posY = 78,
+        posX = 665, posY = 175,
         width = 590, height = 192,
         alignment = Alignment.CENTER,
         font = Font(size = 128, Color("#A2B3F6"), "Just Me Again Down Here")
@@ -34,23 +35,25 @@ class FinishedMenuScene(private val rootService: RootService) : MenuScene(width 
 
     // Pane to display the player names (final placement)
     private val placementPane = Pane<UIComponent>(
-        posX = 273, posY = 270,
-        width = 1427, height = 570,
-        visual = ColorVisual(Color(hex = 181929))
+        posX = 592, posY = 367,
+        width = 735, height = 353,
+        visual = ColorVisual(Color(hex = "#181929"))
     )
 
     // Label to display the final placement
-    private val finalPlacement = Label(
+    private val finalPlacement = TextArea(
         text = "",
-        posX = 0, posY = 0,
-        width = 1427, height = 570,
-        alignment = Alignment.CENTER,
-        font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here")
-    )
+        posX = 20, posY = 20,
+        width = 735, height = 353,
+        font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
+        visual = ColorVisual(Color(red = 181, green = 25, blue =41, alpha = 0))
+    ).apply {
+        isDisabled = true
+    }
 
     // Button to return to main menu
     private val mainMenuButton = Button(
-        posX = 273, posY = 897,
+        posX = 592, posY = 791,
         width = 346, height = 114,
         visual = ImageVisual("finishedMenuScene/mainMenuButton.png")
     ).apply {
@@ -61,7 +64,7 @@ class FinishedMenuScene(private val rootService: RootService) : MenuScene(width 
 
     // Button to exit the application
     private val exitApplicationButton = Button(
-        posX = 1354, posY = 897,
+        posX = 981, posY = 791,
         width = 346, height = 114,
         visual = ImageVisual("selectGameModeScene/exitApplicationButton.png")
     ).apply {
@@ -74,7 +77,7 @@ class FinishedMenuScene(private val rootService: RootService) : MenuScene(width 
     init {
         background = ImageVisual("background.jpg", width = 1920, height = 1080)
         placementPane.addAll(finalPlacement)
-        addComponents(finishedMenuSceneTitle, mainMenuButton, exitApplicationButton)
+        addComponents(finishedMenuSceneTitle, placementPane, mainMenuButton, exitApplicationButton)
     }
 
     override fun refreshAfterGameEnd(placementList: List<Player>) {
