@@ -104,11 +104,13 @@ class BotService(private val rootService: RootService) {
 
         for (tile in availableTilesNoRefill) {
             checkNotNull(tile)
-            scoreNoRefill.add(Triple(tile, evaluateTileGain(tile).first, evaluateTileGain(tile).second))
+            val tileGainNoRefill = evaluateTileGain(tile)
+            scoreNoRefill.add(Triple(tile, tileGainNoRefill.first, tileGainNoRefill.second))
         }
         for (tile in availableTilesWithRefill) {
             checkNotNull(tile)
-            scoreWithRefill.add(Triple(tile, evaluateTileGain(tile).first, evaluateTileGain(tile).second))
+            val tileGainWithRefill = evaluateTileGain(tile)
+            scoreWithRefill.add(Triple(tile, tileGainWithRefill.first, tileGainWithRefill.second))
         }
 
         val maxScoreNoRefill = scoreNoRefill.maxBy { it.third }

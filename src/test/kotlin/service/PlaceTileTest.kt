@@ -603,6 +603,7 @@ class PlaceTileTest {
         checkNotNull(selectedTile)
         rootService.playerActionService.chooseTile(1)
         rootService.playerActionService.placeTile(Coordinate(0, 0), selectedTile)
+        assertEquals(20, game.players[game.currentPlayer].tokens)
         rootService.gameService.switchTurn()
         println("Zug 1 beendet")
 
@@ -610,6 +611,7 @@ class PlaceTileTest {
         checkNotNull(selectedTile2)
         rootService.playerActionService.chooseTile(2)
         rootService.playerActionService.placeTile(Coordinate(0, 0), selectedTile2)
+        assertEquals(20, game.players[game.currentPlayer].tokens)
         rootService.gameService.switchTurn()
         println("Zug 2 beendet")
 
@@ -618,6 +620,7 @@ class PlaceTileTest {
         rootService.playerActionService.chooseTile(3)
         rootService.playerActionService.placeTile(Coordinate(0, -1), selectedTile3)
         assertEquals(selectedTile3, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
+        assertEquals(20, game.players[game.currentPlayer].tokens)
         rootService.gameService.switchTurn()
         assertEquals(null, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
         println("Zug 3 beendet")
@@ -627,6 +630,7 @@ class PlaceTileTest {
         rootService.playerActionService.chooseTile(4)
         rootService.playerActionService.placeTile(Coordinate(0, -1), selectedTile4)
         assertEquals(selectedTile4, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
+        assertEquals(20, game.players[game.currentPlayer].tokens)
         rootService.gameService.switchTurn()
         assertEquals(selectedTile3, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
         println("Zug 4 beendet")
