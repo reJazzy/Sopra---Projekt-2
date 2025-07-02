@@ -27,6 +27,7 @@ import tools.aqua.bgw.visual.ImageVisual
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.absoluteValue
 
 // Constant values used
 const val PLAYER_TILE_BOARD_SIZE_W = 981.0
@@ -582,6 +583,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             }
         }
 
+
         wheelViews.forEach { it.isDisabled = false }
 
         // TODO as soon as bot and main are merged: remove "//"
@@ -592,6 +594,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 //            }
 //            this.playAnimation(DelayAnimation(simulationSpeed))
 //        }
+        selectedTile = null
+        playerTileBoard.interactive = true
     }
 
     private fun refreshPlayerTileBoard(currentPlayer: Player) {
@@ -652,17 +656,32 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 Coordinate(0,0),
                 chosenTile)
         } else{
+            // we’re in the “place a non-first tile” case
             selectedTile = chosenTile
-            // Enable only orthogonal tiles on tile board
+            playerTileBoard.interactive = false
+
+            // fetch only *this* player's occupied coords
+            val placed = currentPlayer.playerTileBoard.keys
+
+            // generate exactly the four neighbours of every placed tile
+            val candidates: Set<Coordinate> = placed.flatMap { p ->
+                listOf(
+                    Coordinate(p.xCoord + 1, p.yCoord),
+                    Coordinate(p.xCoord - 1, p.yCoord),
+                    Coordinate(p.xCoord, p.yCoord + 1),
+                    Coordinate(p.xCoord, p.yCoord - 1)
+                )
+            }.toSet()
+
             for (x in 0 until playerTileGrid.columns) {
                 for (y in 0 until playerTileGrid.rows) {
-                    val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
-                    val hasNeighbor = currentPlayer.playerTileBoard.keys.any { existing ->
-                        (existing.xCoord == coord.xCoord && (existing.yCoord == coord.yCoord - 1 ||
-                                existing.yCoord == coord.yCoord + 1)) || (existing.yCoord == coord.yCoord &&
-                                (existing.xCoord == coord.xCoord - 1 || existing.xCoord == coord.xCoord + 1))
-                    }
-                    playerTileGrid[x, y]?.isDisabled = !(coord !in currentPlayer.playerTileBoard.keys && hasNeighbor)
+                    val coord = Coordinate(
+                        x - playerTileGrid.columns / 2,
+                        y - playerTileGrid.rows    / 2
+                    )
+                    // enable exactly those cells which are not already occupied by *this* player,
+                    // but *are* one of our `candidates`
+                    playerTileGrid[x, y]?.isDisabled = !(coord !in placed && coord in candidates)
                 }
             }
         }
@@ -711,22 +730,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val gridX = placedCoordinate.xCoord + gridSize / 2
         val gridY = placedCoordinate.yCoord + gridSize / 2
 
-        // Place actual tile (new visual because of chess pattern)
-        val tileView = TokenView(
-            width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
-            visual = tileViews[chosenTile].visual
-        )
-        playerTileGrid[gridX.toInt(), gridY.toInt()] = tileView
-
-        // Disable tiles on the playerTileBoard
-        for (x in 0 until playerTileGrid.columns) {
-            for (y in 0 until playerTileGrid.rows) {
-                playerTileGrid[x, y]?.isDisabled = true
-            }
+        playerTileGrid[gridX.toInt(), gridY.toInt()]?.apply {
+            visual     = tileViews[chosenTile].visual
+            isDisabled = true
         }
 
         // Update label
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens - 1} Tiles Left)"
+        selectedTile = null
+        playerTileBoard.interactive = true
     }
 
     override fun refreshAfterSelectionTrackFilled() {
