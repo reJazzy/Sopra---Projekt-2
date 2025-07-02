@@ -15,12 +15,12 @@ class PlaceTileTest {
      * create a test game
      */
     @BeforeTest
-    fun setUpGame(){
+    fun setUpGame() {
         rootService = RootService()
         rootService.gameService.startGame(
-            listOf("P1","P2","P3","P4"),
+            listOf("P1", "P2", "P3", "P4"),
             listOf(PlayerColor.WHITE, PlayerColor.BLUE, PlayerColor.BLACK, PlayerColor.ORANGE),
-            listOf(0,0,0,0),
+            listOf(0, 0, 0, 0),
             false,
             false,
             10,
@@ -32,7 +32,7 @@ class PlaceTileTest {
      * tests if tile was correct placed and if the one task was fulfilled
      */
     @Test
-    fun testPlaceTileValidPlacement(){
+    fun testPlaceTileValidPlacement() {
         val game = rootService.currentGame
         checkNotNull(game)
 
@@ -40,11 +40,11 @@ class PlaceTileTest {
         val player = game.players[game.currentPlayer]
 
         //places a start tile in the tile board of the current player
-        val startCoordinate = Coordinate(0,0)
+        val startCoordinate = Coordinate(0, 0)
         val startTile = Tile(
             0,
             1,
-            TileTask(false,mutableListOf(TileColor.RED)),
+            TileTask(false, mutableListOf(TileColor.RED)),
             null,
             null,
             TileColor.YELLOW
@@ -52,22 +52,22 @@ class PlaceTileTest {
         player.playerTileBoard[startCoordinate] = startTile
 
         //create a neighbor
-        val neighborCoordinate = Coordinate(1,0)
+        val neighborCoordinate = Coordinate(1, 0)
         val neighborTile = Tile(
             1,
             2,
-            TileTask(false,mutableListOf(TileColor.BLUE, TileColor.BLUE, TileColor.RED)),
+            TileTask(false, mutableListOf(TileColor.BLUE, TileColor.BLUE, TileColor.RED)),
             null,
             null,
             TileColor.RED
         )
 
         //place the neighbor
-        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard)
+        rootService.playerActionService.placeTile(neighborCoordinate, neighborTile, player.playerTileBoard)
 
-        assertEquals(neighborTile,player.playerTileBoard[neighborCoordinate])
+        assertEquals(neighborTile, player.playerTileBoard[neighborCoordinate])
         assertEquals(startTile, player.playerTileBoard[startCoordinate])
-        assertEquals(2,player.playerTileBoard.size)
+        assertEquals(2, player.playerTileBoard.size)
     }
 
     /** test if the placement is not valid  */
@@ -99,33 +99,39 @@ class PlaceTileTest {
             TileColor.RED
         )
 
-        assertFails { rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard) }
+        assertFails {
+            rootService.playerActionService.placeTile(
+                neighborCoordinate,
+                neighborTile,
+                player.playerTileBoard
+            )
+        }
 
     }
 
     /** test if no game is running */
     @Test
-    fun testPlaceTileWithNoGame(){
+    fun testPlaceTileWithNoGame() {
         val game = rootService.currentGame
 
         val player = game!!.players[game.currentPlayer]
 
-        val startCoordinate = Coordinate(0,0)
+        val startCoordinate = Coordinate(0, 0)
         val startTile = Tile(
             0,
             1,
-            TileTask(false,mutableListOf(TileColor.RED)),
+            TileTask(false, mutableListOf(TileColor.RED)),
             null,
             null,
             TileColor.YELLOW
         )
         player.playerTileBoard[startCoordinate] = startTile
 
-        val neighborCoordinate = Coordinate(1,0)
+        val neighborCoordinate = Coordinate(1, 0)
         val neighborTile = Tile(
             1,
             2,
-            TileTask(false,mutableListOf(TileColor.BLUE, TileColor.BLUE, TileColor.RED)),
+            TileTask(false, mutableListOf(TileColor.BLUE, TileColor.BLUE, TileColor.RED)),
             null,
             null,
             TileColor.RED
@@ -133,14 +139,20 @@ class PlaceTileTest {
 
         rootService.currentGame = null
 
-        assertFails { rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard) }
+        assertFails {
+            rootService.playerActionService.placeTile(
+                neighborCoordinate,
+                neighborTile,
+                player.playerTileBoard
+            )
+        }
     }
 
     /**
      * test if a placed tile fulfilled his task if placed
      */
     @Test
-    fun testPlaceTileTaskFulfilledPlacedTile(){
+    fun testPlaceTileTaskFulfilledPlacedTile() {
         val game = rootService.currentGame
         checkNotNull(game)
 
@@ -148,11 +160,11 @@ class PlaceTileTest {
         val player = game.players[game.currentPlayer]
 
         //places a start tile in the tile board of the current player
-        val startCoordinate = Coordinate(0,0)
+        val startCoordinate = Coordinate(0, 0)
         val startTile = Tile(
             0,
             1,
-            TileTask(false,mutableListOf(TileColor.RED)),
+            TileTask(false, mutableListOf(TileColor.RED)),
             null,
             null,
             TileColor.YELLOW
@@ -160,30 +172,30 @@ class PlaceTileTest {
         player.playerTileBoard[startCoordinate] = startTile
 
         //create a neighbor
-        val neighborCoordinate = Coordinate(1,0)
+        val neighborCoordinate = Coordinate(1, 0)
         val neighborTile = Tile(
             1,
             2,
-            TileTask(false,mutableListOf(TileColor.YELLOW)),
+            TileTask(false, mutableListOf(TileColor.YELLOW)),
             null,
             null,
             TileColor.BLUE
         )
 
         //place the neighbor
-        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard)
+        rootService.playerActionService.placeTile(neighborCoordinate, neighborTile, player.playerTileBoard)
 
-        assertEquals(neighborTile,player.playerTileBoard[neighborCoordinate])
-        assertEquals(2,player.playerTileBoard.size)
-        assertEquals(19,player.tokens)
-        assertEquals(true,player.playerTileBoard[neighborCoordinate]!!.task1!!.isSolved)
+        assertEquals(neighborTile, player.playerTileBoard[neighborCoordinate])
+        assertEquals(2, player.playerTileBoard.size)
+        assertEquals(19, player.tokens)
+        assertEquals(true, player.playerTileBoard[neighborCoordinate]!!.task1!!.isSolved)
     }
 
     /**
      * test if a placed tile fulfilled a task from an other tile
      */
     @Test
-    fun testPlaceTileTaskFulfilledFromNotPlacedTile(){
+    fun testPlaceTileTaskFulfilledFromNotPlacedTile() {
         val game = rootService.currentGame
         checkNotNull(game)
 
@@ -191,11 +203,11 @@ class PlaceTileTest {
         val player = game.players[game.currentPlayer]
 
         //places a start tile in the tile board of the current player
-        val startCoordinate = Coordinate(0,0)
+        val startCoordinate = Coordinate(0, 0)
         val startTile = Tile(
             0,
             1,
-            TileTask(false,mutableListOf(TileColor.RED)),
+            TileTask(false, mutableListOf(TileColor.RED)),
             null,
             null,
             TileColor.YELLOW
@@ -203,93 +215,93 @@ class PlaceTileTest {
         player.playerTileBoard[startCoordinate] = startTile
 
         //create a neighbor
-        val neighborCoordinate = Coordinate(1,0)
+        val neighborCoordinate = Coordinate(1, 0)
         val neighborTile = Tile(
             1,
             2,
-            TileTask(false,mutableListOf(TileColor.BLUE, TileColor.BLUE, TileColor.RED)),
+            TileTask(false, mutableListOf(TileColor.BLUE, TileColor.BLUE, TileColor.RED)),
             null,
             null,
             TileColor.RED
         )
 
         //place the neighbor
-        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard)
+        rootService.playerActionService.placeTile(neighborCoordinate, neighborTile, player.playerTileBoard)
 
-        assertEquals(neighborTile,player.playerTileBoard[neighborCoordinate])
-        assertEquals(2,player.playerTileBoard.size)
-        assertEquals(19,player.tokens)
-        assertEquals(true,player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
+        assertEquals(neighborTile, player.playerTileBoard[neighborCoordinate])
+        assertEquals(2, player.playerTileBoard.size)
+        assertEquals(19, player.tokens)
+        assertEquals(true, player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
     }
 
     /**
      * test if a task with multiple colors gets fulfilled
      */
     @Test
-    fun testPlaceTileMoreColors(){
+    fun testPlaceTileMoreColors() {
         val game = rootService.currentGame
         checkNotNull(game)
 
         val player = game.players[game.currentPlayer]
 
-        val startCoordinate = Coordinate(0,0)
+        val startCoordinate = Coordinate(0, 0)
         val startTile = Tile(
             0,
             1,
-            TileTask(false,mutableListOf(TileColor.RED, TileColor.BLUE, TileColor.YELLOW, TileColor.CYAN)),
+            TileTask(false, mutableListOf(TileColor.RED, TileColor.BLUE, TileColor.YELLOW, TileColor.CYAN)),
             null,
             null,
             TileColor.YELLOW
         )
         player.playerTileBoard[startCoordinate] = startTile
 
-        val neighborCoordinate1 = Coordinate(1,0)
+        val neighborCoordinate1 = Coordinate(1, 0)
         val neighborTile1 = Tile(
             1,
             1,
-            TileTask(false,mutableListOf()),
+            TileTask(false, mutableListOf()),
             null,
             null,
             TileColor.RED
         )
         player.playerTileBoard[neighborCoordinate1] = neighborTile1
 
-        val neighborCoordinate2 = Coordinate(-1,0)
+        val neighborCoordinate2 = Coordinate(-1, 0)
         val neighborTile2 = Tile(
             2,
             1,
-            TileTask(false,mutableListOf()),
+            TileTask(false, mutableListOf()),
             null,
             null,
             TileColor.BLUE
         )
         player.playerTileBoard[neighborCoordinate2] = neighborTile2
 
-        val neighborCoordinate3 = Coordinate(0,1)
+        val neighborCoordinate3 = Coordinate(0, 1)
         val neighborTile3 = Tile(
             3,
             1,
-            TileTask(false,mutableListOf()),
+            TileTask(false, mutableListOf()),
             null,
             null,
             TileColor.YELLOW
         )
         player.playerTileBoard[neighborCoordinate3] = neighborTile3
 
-        val neighborCoordinate4 = Coordinate(0,-1)
+        val neighborCoordinate4 = Coordinate(0, -1)
         val neighborTile4 = Tile(
             4,
             1,
-            TileTask(false,mutableListOf()),
+            TileTask(false, mutableListOf()),
             null,
             null,
             TileColor.CYAN
         )
-        rootService.playerActionService.placeTile(neighborCoordinate4,neighborTile4, player.playerTileBoard)
+        rootService.playerActionService.placeTile(neighborCoordinate4, neighborTile4, player.playerTileBoard)
 
-        assertEquals(5,player.playerTileBoard.size)
-        assertEquals(19,player.tokens)
-        assertEquals(true,player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
+        assertEquals(5, player.playerTileBoard.size)
+        assertEquals(19, player.tokens)
+        assertEquals(true, player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
     }
 
     /**
@@ -357,16 +369,16 @@ class PlaceTileTest {
         )
         rootService.playerActionService.placeTile(neighborCoordinate4, neighborTile4, player.playerTileBoard)
 
-        assertEquals(5,player.playerTileBoard.size)
-        assertEquals(19,player.tokens)
-        assertEquals(true,player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
+        assertEquals(5, player.playerTileBoard.size)
+        assertEquals(19, player.tokens)
+        assertEquals(true, player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
     }
 
     /**
      * test if multiple task at once gets solved
      */
     @Test
-    fun testPlaceTileMoreTaskSolvedAtOnce(){
+    fun testPlaceTileMoreTaskSolvedAtOnce() {
         val game = rootService.currentGame
         checkNotNull(game)
 
@@ -427,10 +439,10 @@ class PlaceTileTest {
         )
         rootService.playerActionService.placeTile(neighborCoordinate4, neighborTile4, player.playerTileBoard)
 
-        assertEquals(5,player.playerTileBoard.size)
-        assertEquals(18,player.tokens)
-        assertEquals(true,player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
-        assertEquals(true,player.playerTileBoard[neighborCoordinate2]!!.task1!!.isSolved)
+        assertEquals(5, player.playerTileBoard.size)
+        assertEquals(18, player.tokens)
+        assertEquals(true, player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
+        assertEquals(true, player.playerTileBoard[neighborCoordinate2]!!.task1!!.isSolved)
     }
 
 
@@ -438,7 +450,7 @@ class PlaceTileTest {
      * test if placeTile works when no tokens are left
      */
     @Test
-    fun testPlaceTileNoTokensLeft(){
+    fun testPlaceTileNoTokensLeft() {
         val game = rootService.currentGame
         checkNotNull(game)
 
@@ -467,12 +479,12 @@ class PlaceTileTest {
             TileColor.RED
         )
 
-        rootService.playerActionService.placeTile(neighborCoordinate,neighborTile, player.playerTileBoard)
+        rootService.playerActionService.placeTile(neighborCoordinate, neighborTile, player.playerTileBoard)
 
-        assertEquals(2,player.playerTileBoard.size)
-        assertEquals(0,player.tokens)
+        assertEquals(2, player.playerTileBoard.size)
+        assertEquals(0, player.tokens)
         //when tasks get fulfilled with zero tokens left they stay unsolved
-        assertEquals(false,player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
+        assertEquals(false, player.playerTileBoard[startCoordinate]!!.task1!!.isSolved)
     }
 
     /**
@@ -480,7 +492,7 @@ class PlaceTileTest {
      * and if the first Tile is placed at Coordinate (0,0)
      */
     @Test
-    fun testPlaceTileNoTileInPlayersBoard(){
+    fun testPlaceTileNoTileInPlayersBoard() {
         val game = rootService.currentGame
         checkNotNull(game)
 
@@ -495,17 +507,17 @@ class PlaceTileTest {
             null,
             TileColor.YELLOW
         )
-        rootService.playerActionService.placeTile(startCoordinate,startTile, player.playerTileBoard)
+        rootService.playerActionService.placeTile(startCoordinate, startTile, player.playerTileBoard)
 
-        assertEquals(1,player.playerTileBoard.size)
-        assertEquals(startTile,player.playerTileBoard[Coordinate(0,0)])
+        assertEquals(1, player.playerTileBoard.size)
+        assertEquals(startTile, player.playerTileBoard[Coordinate(0, 0)])
     }
 
     /**
      * test if multiple tasks gets solved but only one token is remaining
      */
     @Test
-    fun testPlaceTileMultipleTasksButOnlyOneToken(){
+    fun testPlaceTileMultipleTasksButOnlyOneToken() {
         val game = rootService.currentGame
         checkNotNull(game)
 
@@ -551,14 +563,73 @@ class PlaceTileTest {
             player.playerTileBoard[coordinate2]!!.task1!!.isSolved
         )
         var solvedCount = 0
-        for (task in solved){
-            if (task){
+        for (task in solved) {
+            if (task) {
                 solvedCount++
             }
         }
 
-        assertEquals(1,solvedCount)
+        assertEquals(1, solvedCount)
         assertEquals(0, player.tokens)
+    }
+
+    @Test
+    fun testAfterSwitchTurn() {
+        rootService.currentGame = null
+        rootService.gameService.startGame(
+            listOf("P1", "P2"),
+            listOf(PlayerColor.WHITE, PlayerColor.BLUE),
+            listOf(0, 0),
+            false,
+            false,
+            10,
+            false,
+        )
+        val game = rootService.currentGame
+        checkNotNull(game)
+
+        game.moonWheel.slots.forEach { tile ->
+            if (tile != null) game.drawPile.add(tile)
+        }
+        for (i in game.moonWheel.slots.indices) {
+            game.moonWheel.slots[i] = null
+        }
+
+        game.drawPile.sortByDescending { it.id }
+
+        rootService.playerActionService.fillSelectionTrack()
+
+        val selectedTile = game.moonWheel.slots[1]
+        checkNotNull(selectedTile)
+        rootService.playerActionService.chooseTile(1)
+        rootService.playerActionService.placeTile(Coordinate(0, 0), selectedTile)
+        rootService.gameService.switchTurn()
+        println("Zug 1 beendet")
+
+        val selectedTile2 = game.moonWheel.slots[2]
+        checkNotNull(selectedTile2)
+        rootService.playerActionService.chooseTile(2)
+        rootService.playerActionService.placeTile(Coordinate(0, 0), selectedTile2)
+        rootService.gameService.switchTurn()
+        println("Zug 2 beendet")
+
+        val selectedTile3 = game.moonWheel.slots[3]
+        checkNotNull(selectedTile3)
+        rootService.playerActionService.chooseTile(3)
+        rootService.playerActionService.placeTile(Coordinate(0, -1), selectedTile3)
+        assertEquals(selectedTile3, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
+        rootService.gameService.switchTurn()
+        assertEquals(null, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
+        println("Zug 3 beendet")
+
+        val selectedTile4 = game.moonWheel.slots[4]
+        checkNotNull(selectedTile4)
+        rootService.playerActionService.chooseTile(4)
+        rootService.playerActionService.placeTile(Coordinate(0, -1), selectedTile4)
+        assertEquals(selectedTile4, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
+        rootService.gameService.switchTurn()
+        assertEquals(selectedTile3, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
+        println("Zug 4 beendet")
     }
 
 }
