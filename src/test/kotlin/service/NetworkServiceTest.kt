@@ -131,7 +131,7 @@ class NetworkServiceTest {
 
         // Guest3 verlässt das Spiel
         rootServiceGuest3.networkService.disconnect()
-        Thread.sleep(500) // kurze Wartezeit, um Server-Update zu erlauben
+        sleep(500) // kurze Wartezeit, um Server-Update zu erlauben
 
         // Guest3-Client sollte nicht mehr offen sein
         assertFalse(guest3Client.isOpen)
@@ -224,15 +224,7 @@ class NetworkServiceTest {
             println("Player: ${it.name}, Distance: ${it.travelledDistance}, Height: ${it.height}")
         }
         // switch turn
-        println(game3.trackRefilled)
-        println(rootServiceHost.currentGame?.trackRefilled)
-        println(rootServiceGuest.currentGame?.trackRefilled)
-        println(rootServiceGuest2.currentGame?.trackRefilled)
         rootServiceGuest3.gameService.switchTurn()
-        println(game3.trackRefilled)
-        println(rootServiceHost.currentGame?.trackRefilled)
-        println(rootServiceGuest.currentGame?.trackRefilled)
-        println(rootServiceGuest2.currentGame?.trackRefilled)
 
         // wait for states (gives players enough time to update their game)
         rootServiceGuest.waitForState(ConnectionState.OPPONENT)
@@ -257,7 +249,7 @@ class NetworkServiceTest {
 
     /**
      * Test disconnecting after starting the game. State expected to be [ConnectionState.DISCONNECTED]
-     * afterwards and the [NetworkService.client]s must be null.
+     * afterward and the [NetworkService.client]s must be null.
      */
     @Test
     fun testDisconnect() {

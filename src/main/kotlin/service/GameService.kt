@@ -1,7 +1,6 @@
 package service
 
 import entity.*
-import tools.aqua.bgw.util.Coordinate
 import java.io.File
 
 /**
@@ -289,7 +288,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         // if currentGame is a networkGame, send the needed date of the current turn, before ending it
         // TODO: Soll eigentlich nur von dem Spieler im NetzwerkModus ausgeführt werden, der auch dran ist, nicht alle
-        if(game.networkGame) {
+        if(game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
             val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
 
             rootService.networkService.sendTurn(

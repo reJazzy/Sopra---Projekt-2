@@ -219,7 +219,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         updateStateAfterTurn(game)
     }
 
-    // TODO: Wird im GameService in der Methode SwitchTurn() gecallt
     /**
      * Creates the [TurnMessage] that will be sent to all players, that are not currently on their move.
      * [connectionState] needs to be [ConnectionState.MY_TURN].
@@ -289,7 +288,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
     /**
      * Updates the [connectionState] to [newState] and notifies
-     * all refreshables via [Refreshable.refreshConnectionState]
+     * all refreshable via [Refreshable.refreshConnectionState]
      */
     fun updateConnectionState(newState: ConnectionState) {
         this.connectionState = newState

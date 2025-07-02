@@ -242,10 +242,10 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         )
 
         //counts all dots from each Color
-        var redDotsAmount: Int = 0
-        var blueDotsAmount: Int = 0
-        var cyanDotsAmount: Int = 0
-        var yellowDotsAmount: Int = 0
+        var redDotsAmount = 0
+        var blueDotsAmount = 0
+        var cyanDotsAmount = 0
+        var yellowDotsAmount = 0
         for (dot in task.tileDots) {
             if (dot == TileColor.RED) {
                 redDotsAmount++
@@ -262,7 +262,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         }
 
         //List of all Colors
-        val colorList = listOf<TileColor>(
+        val colorList = listOf(
             TileColor.RED,
             TileColor.YELLOW,
             TileColor.CYAN,
