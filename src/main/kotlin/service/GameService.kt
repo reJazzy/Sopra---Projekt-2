@@ -1,6 +1,7 @@
 package service
 
 import entity.*
+import tools.aqua.bgw.util.Coordinate
 import java.io.File
 
 /**
@@ -103,7 +104,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // Initializing the game.
         val game = NovaLunaGame(
             players = playerList, currentPlayer = 0, simulationSpeed = simulationSpeed,
-            currentState = 0, moonWheel = moonWheel
+            currentState = 0, moonWheel = moonWheel, networkGame = isNetwork
         )
         rootService.currentGame = game
 
@@ -284,6 +285,22 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             //if no simply set the player with the lowest travelled distance to current player
             val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
             game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
+        }
+
+        // if currentGame is a networkGame, send the needed date of the current turn, before ending it
+        // TODO: Soll eigentlich nur von dem Spieler im NetzwerkModus ausgeführt werden, der auch dran ist, nicht alle
+        if(game.networkGame) {
+            val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
+
+            rootService.networkService.sendTurn(
+                tile.id,
+                coordinate.xCoord.toInt(),
+                coordinate.yCoord.toInt(),
+                game.trackRefilled
+            )
+
+            // set trackRefilled to false again
+            game.trackRefilled = false
         }
 
         onAllRefreshables { refreshAfterSwitchTurn() }

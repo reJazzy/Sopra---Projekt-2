@@ -166,6 +166,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         )
 
         rootService.playerActionService.fillSelectionTrack()
+        game.trackRefilled = false
 
         updateStateAfterTurn(game)
 
@@ -213,6 +214,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         copyDrawPile(game.drawPile, message.drawPile)
 
         rootService.playerActionService.fillSelectionTrack()
+        game.trackRefilled = false
 
         updateStateAfterTurn(game)
     }
@@ -276,6 +278,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         println(">>> old currentPlayer = ${game.players[game.currentPlayer].name}")
 
+        // TODO: Dadurch, dass switchTurn jetzt auch die Nachricht senden soll, kann das hier so nicht aufgerufen werden
         rootService.gameService.switchTurn()
 
         println(">>> new currentPlayer = ${game.players[game.currentPlayer].name}")

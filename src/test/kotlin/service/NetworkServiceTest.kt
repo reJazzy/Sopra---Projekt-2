@@ -224,18 +224,15 @@ class NetworkServiceTest {
             println("Player: ${it.name}, Distance: ${it.travelledDistance}, Height: ${it.height}")
         }
         // switch turn
-        println(game3.currentPlayer)
+        println(game3.trackRefilled)
+        println(rootServiceHost.currentGame?.trackRefilled)
+        println(rootServiceGuest.currentGame?.trackRefilled)
+        println(rootServiceGuest2.currentGame?.trackRefilled)
         rootServiceGuest3.gameService.switchTurn()
-        println(game3.currentPlayer)
-
-        println(rootServiceGuest3.networkService.connectionState)
-        rootServiceGuest3.networkService.sendTurn(
-            tile.id,
-            0,
-            0,
-            false
-        )
-        println(rootServiceGuest3.networkService.connectionState)
+        println(game3.trackRefilled)
+        println(rootServiceHost.currentGame?.trackRefilled)
+        println(rootServiceGuest.currentGame?.trackRefilled)
+        println(rootServiceGuest2.currentGame?.trackRefilled)
 
         // wait for states (gives players enough time to update their game)
         rootServiceGuest.waitForState(ConnectionState.OPPONENT)

@@ -51,9 +51,10 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         // go through every slot in the moon wheel, starting from the meeple position + 1
         var i = (currentGame.moonWheel.meeplePosition + 1) % 12
         repeat(11) {
-            if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.size > 0) {
+            if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.isNotEmpty()) {
                 currentGame.moonWheel.slots.removeAt(i)
                 currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeLast())
+                currentGame.trackRefilled = true
             }
             i = (i + 1) % 12
         }
@@ -212,6 +213,8 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
                 }
             }
         }
+
+        game.lastPlacedTile = Pair(selectedTile, selectedPlace)
 
         //TODO game log
 
