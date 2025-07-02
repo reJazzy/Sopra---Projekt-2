@@ -9,6 +9,7 @@ import entity.PlayerColor
 import entity.PlayerType
 import entity.Tile
 import tools.aqua.bgw.util.Coordinate
+import kotlin.text.get
 
 /**
  * Service layer class that realizes the necessary logic for sending and receiving messages
