@@ -372,13 +372,14 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Reset all selections and clear collections
         selectedTile = null
         lastChosenWheelSlot = -1
-        tileViews.clear()
         removeComponents(*tileViews.entries.map { it.second }.toTypedArray())
+        tileViews.clear()
         playerTokenSlots.clear()
         removeComponents(*playerTokenViews.toTypedArray())
         playerTokenViews.clear()
         removeComponents(*wheelViews.toTypedArray())
         wheelViews.clear()
+        removeComponents(meepleView)
 
         // Reinitialise player tile board
         removeComponents(playerTileBoard)
