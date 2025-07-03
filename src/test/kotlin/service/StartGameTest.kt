@@ -82,8 +82,8 @@ class StartGameTest {
         val currentGame = rootService.currentGame
         assertNotNull(currentGame)
 
-        // check if draw pile has the correct amount of tiles
-        assertEquals(57, currentGame.drawPile.size)
+        // check if draw pile has the correct amount of tiles, 68 since in a network the moonWheel isn't filled
+        assertEquals(68, currentGame.drawPile.size)
 
         // check if moon wheel has the correct amount of tiles and the meeple position does not contain a tile.
         assertEquals(12, currentGame.moonWheel.slots.size)
