@@ -24,6 +24,11 @@ class RootService{
     val botService = BotService(this)
 
     /**
+     * The connected [NetworkService] for this rootService.
+     */
+    val networkService = NetworkService(this)
+
+    /**
      * The currently active [entity.NovaLunaGame]. Can be `null` if no game has started yet.
      */
     var currentGame: NovaLunaGame? = null

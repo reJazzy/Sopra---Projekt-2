@@ -86,15 +86,24 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         val moonWheelTiles: MutableList<Tile?> = mutableListOf()
         // 0 should be empty at start because it's always the starting meeplePosition
         moonWheelTiles.add(null)
-        repeat(11) {
-            moonWheelTiles.add(tilePile.removeLast())
+        // Only adds tiles to the moonWheel if it's a local game. In a network game the drawPile needs to be
+        // synced up first.
+        if (!isNetwork) {
+            repeat(11) {
+                moonWheelTiles.add(tilePile.removeLast())
+            }
+        } else {
+            repeat(11) {
+                moonWheelTiles.add(null)
+            }
         }
+
         val moonWheel = MoonWheel(moonWheelTiles)
 
         // Initializing the game.
         val game = NovaLunaGame(
             players = playerList, currentPlayer = 0, simulationSpeed = simulationSpeed,
-            currentState = 0, moonWheel = moonWheel
+            currentState = 0, moonWheel = moonWheel, networkGame = isNetwork
         )
         rootService.currentGame = game
 
@@ -278,11 +287,23 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
             game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
         }
+        /* if currentGame is a networkGame and the player that calls the function is on his turn, sendTurn */
+        if(game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
+            val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
 
-        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+            rootService.networkService.sendTurn(
+                tile.id,
+                coordinate.xCoord.toInt(),
+                coordinate.yCoord.toInt(),
+                game.trackRefilled
+            )
 
+            // set trackRefilled to false again
+            game.trackRefilled = false
+        }
         onAllRefreshables { refreshAfterSwitchTurn() }
 
+        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
     }
 
     /**
