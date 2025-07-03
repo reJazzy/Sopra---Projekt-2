@@ -341,6 +341,17 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     init {
         background = ImageVisual("background_transparent.png", width = 1920, height = 1080)
 
+        // Dummys for player tile board (-> initialised in refreshAfterGameStart)
+        playerTileGrid = GridPane<TokenView>(
+            posX = 0, posY = 0,
+            columns = 1, rows = 1,
+        )
+        playerTileBoard = CameraPane(
+            posX = 0, posY = 0,
+            width = 1.0, height = 1.0,
+            target = playerTileGrid
+        )
+
         addComponents(
             refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
             simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel,
