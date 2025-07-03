@@ -51,9 +51,10 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         // go through every slot in the moon wheel, starting from the meeple position + 1
         var i = (currentGame.moonWheel.meeplePosition + 1) % 12
         repeat(11) {
-            if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.size > 0) {
+            if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.isNotEmpty()) {
                 currentGame.moonWheel.slots.removeAt(i)
                 currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeLast())
+                currentGame.trackRefilled = true
             }
             i = (i + 1) % 12
         }
@@ -213,6 +214,8 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             }
         }
 
+        game.lastPlacedTile = Pair(selectedTile, selectedPlace)
+
         //TODO game log
 
         onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
@@ -239,10 +242,10 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         )
 
         //counts all dots from each Color
-        var redDotsAmount: Int = 0
-        var blueDotsAmount: Int = 0
-        var cyanDotsAmount: Int = 0
-        var yellowDotsAmount: Int = 0
+        var redDotsAmount = 0
+        var blueDotsAmount = 0
+        var cyanDotsAmount = 0
+        var yellowDotsAmount = 0
         for (dot in task.tileDots) {
             if (dot == TileColor.RED) {
                 redDotsAmount++
@@ -259,7 +262,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         }
 
         //List of all Colors
-        val colorList = listOf<TileColor>(
+        val colorList = listOf(
             TileColor.RED,
             TileColor.YELLOW,
             TileColor.CYAN,

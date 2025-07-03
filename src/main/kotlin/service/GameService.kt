@@ -103,7 +103,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // Initializing the game.
         val game = NovaLunaGame(
             players = playerList, currentPlayer = 0, simulationSpeed = simulationSpeed,
-            currentState = 0, moonWheel = moonWheel
+            currentState = 0, moonWheel = moonWheel, networkGame = isNetwork
         )
         rootService.currentGame = game
 
@@ -284,6 +284,21 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             //if no simply set the player with the lowest travelled distance to current player
             val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
             game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
+        }
+
+        /* if currentGame is a networkGame and the player that calls the function is on his turn, sendTurn */
+        if(game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
+            val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
+
+            rootService.networkService.sendTurn(
+                tile.id,
+                coordinate.xCoord.toInt(),
+                coordinate.yCoord.toInt(),
+                game.trackRefilled
+            )
+
+            // set trackRefilled to false again
+            game.trackRefilled = false
         }
 
         onAllRefreshables { refreshAfterSwitchTurn() }
