@@ -373,6 +373,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         selectedTile = null
         lastChosenWheelSlot = -1
         tileViews.clear()
+        removeComponents(*tileViews.entries.map { it.second }.toTypedArray())
         playerTokenSlots.clear()
         removeComponents(*playerTokenViews.toTypedArray())
         playerTokenViews.clear()
