@@ -341,12 +341,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     init {
         background = ImageVisual("background_transparent.png", width = 1920, height = 1080)
 
-        playerTileBoard = initPlayerTileBoard(rootService.currentGame?.players?.size ?: 2)
-
         addComponents(
             refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
             simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel,
-            switchTurnButton, drawPile, drawPileCount,
+            switchTurnButton, drawPile, drawPileCount, moonWheelView
         )
 
         refreshAfterGameStart()
