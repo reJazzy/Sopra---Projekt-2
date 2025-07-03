@@ -51,23 +51,9 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
     ).apply {
         onMouseClicked = {
             selectPlayerMode()
-            // TODO start game with this mode
         }
     }
 
-    // Index for player color
-    private var selectedPlayerColorIndex = 0
-    // Button to select player color
-    private val colorButton = Button(
-        posX = 1163, posY = 597,
-        width = 70, height = 70,
-        visual = ImageVisual("gameScene/whiteToken.png")
-    ).apply {
-        onMouseClicked = {
-            selectPlayerColor()
-            // TODO start game with this color
-        }
-    }
     // Button to enter name
     private val enterNameButton = TextField(
         prompt = "Enter Name",
@@ -95,16 +81,28 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
         visual = ImageVisual("joinMenuScene/joinButton.png")
     ).apply {
         onMouseClicked = {
+            // PlayerType
+            val playerModes = listOf(
+                PlayerType.NETWORK,
+                PlayerType.RANDOM_BOT,
+                PlayerType.HARD_BOT
+            )
+            val selectedPlayerType = playerModes[selectedPlayerModeIndex]
+            rootService.networkService.client?.playerType = selectedPlayerType
+
+            // Join network
+            rootService.networkService.joinGame(secret = "neumond25",
+                name = enterNameButton.text.trim(), sessionID = enterSessionID.text.trim())
+
+            // Switch to WaitingMenuScene
             NovaLunaApplication.showMenuScene(WaitingMenuScene(rootService))
-            // TODO let player join game --> display player in [hostMenuScene]? and disable button as long as no
-            //  session id, name, ... are entered
         }
     }
 
     // Initialise the scene with all its components
     init {
         background = ImageVisual("background.jpg", width = 1920, height = 1080)
-        addComponents(joinMenuSceneTitle, enterSessionID, botButton, colorButton,
+        addComponents(joinMenuSceneTitle, enterSessionID, botButton,
             enterNameButton, backButton, joinButton)
     }
 
@@ -129,31 +127,6 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
         // Iterate through modes
         selectedPlayerModeIndex = (selectedPlayerModeIndex + 1) % playerModes.size
         botButton.visual = ImageVisual(playerModeImages.getValue(playerModes[selectedPlayerModeIndex]))
-    }
-
-    /**
-     * Function for selecting the player color (and display the icon)
-     */
-    // TODO to avoid exception: only display available colors (2+ players with the same color are not allowed)
-    private fun selectPlayerColor() {
-        // Options
-        val availableColors = listOf(
-            PlayerColor.BLACK,
-            PlayerColor.ORANGE,
-            PlayerColor.WHITE,
-            PlayerColor.BLUE
-        )
-
-        // Map colors and token images
-        val colorImages = mapOf(
-            PlayerColor.BLACK to "gameScene/blackToken.png",
-            PlayerColor.ORANGE to "gameScene/orangeToken.png",
-            PlayerColor.WHITE to "gameScene/whiteToken.png",
-            PlayerColor.BLUE to "gameScene/blueToken.png"
-        )
-
-        selectedPlayerColorIndex = (selectedPlayerColorIndex + 1) % availableColors.size
-        colorButton.visual = ImageVisual(colorImages.getValue(availableColors[selectedPlayerColorIndex]))
     }
 
 }

@@ -58,7 +58,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      *
      * @throws IllegalStateException if already connected to another game or connection attempt fails
      */
-    // TODO: Wird in der GUI aufgerufen, wenn in JoinMenuScene der join Button angeklickt wird
     fun joinGame(secret: String, name: String, sessionID: String) {
         if (!connect(secret, name)) {
             error("Connection failed $secret $name")
