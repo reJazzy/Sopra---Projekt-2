@@ -141,6 +141,7 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
     private val playerInputs = mutableListOf<TextField>()
     private val botButtons = mutableListOf<Button>()
     private val colorButtons = mutableListOf<Button>()
+    private val removeButtons = mutableListOf<Button?>()
     private val botIndices = mutableListOf<Int>()
     private val colorIndices = mutableListOf<Int>()
 
@@ -195,24 +196,111 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
             }
         }
 
+        // Remove player (only show for 3rd and 4th player)
+        val removeButton:Button? = if(index >=2) {
+            Button(
+                posX = 1238, posY = 320 + index * 114 + 4,
+                width = 70, height = 70,
+                visual = ImageVisual("localMenuScene2/removeSymbol.png")
+            ).apply {
+                onMouseClicked = {
+                    removePlayer(index)
+                }
+            }
+        } else { null }
+
         playerInputs.add(nameInput)
         botButtons.add(botButton)
         colorButtons.add(colorButton)
         botIndices.add(0)
         colorIndices.add(0)
 
+        // Add components
         contentPane.addAll(nameInput, botButton, colorButton)
+        if (removeButton != null) {
+            removeButtons.add(removeButton)
+            contentPane.add(removeButton)
+        } else { removeButtons.add(null) }
 
         playerAdd.posY += BUTTON_HEIGHT
 
-        // Remove button after fourth player has been added
+        // Remove "add" button after fourth player has been added
         if (playerInputs.size >= MAX_PLAYER_LIMIT) {
             contentPane.remove(playerAdd)
         }
 
-        nameInput.onKeyPressed = {
-            validateInputs()
+        // Show "add" button again, after a player has been removed
+        if (playerInputs.size < MAX_PLAYER_LIMIT && !contentPane.contains(playerAdd)) {
+            contentPane.add(playerAdd)
         }
+
+        // Validate inputs
+        nameInput.onKeyReleased = { validateInputs() }
+        validateInputs()
+    }
+
+    /**
+     * Function to remove players (only player 3 and 4 as the minimum is set to 2 players)
+     */
+    private fun removePlayer(index: Int) {
+        if (playerInputs.size <= 2) return // Minimum = 2 players
+
+        // Remove components
+        contentPane.remove(playerInputs[index])
+        contentPane.remove(botButtons[index])
+        contentPane.remove(colorButtons[index])
+        removeButtons[index]?.let { removeButton ->
+            contentPane.remove(removeButton)
+        }
+
+        // Remove from lists
+        playerInputs.removeAt(index)
+        botButtons.removeAt(index)
+        colorButtons.removeAt(index)
+        removeButtons.removeAt(index)
+        botIndices.removeAt(index)
+        colorIndices.removeAt(index)
+
+        // Reposition
+        for (i in index until playerInputs.size) {
+            val offset = BUTTON_HEIGHT
+
+            playerInputs[i].posY -= offset
+            botButtons[i].posY -= offset
+            colorButtons[i].posY -= offset
+
+            removeButtons[i]?.let { removeButton ->
+                removeButton.posY -= offset
+
+                val currentIndex = i
+                removeButton.onMouseClicked = {
+                    removePlayer(currentIndex)
+                }
+            }
+        }
+
+        // Update event handler
+        for (i in index until playerInputs.size) {
+            val currentIndex = i
+
+            botButtons[i].onMouseClicked = {
+                selectPlayerMode(currentIndex)
+            }
+
+            colorButtons[i].onMouseClicked = {
+                selectPlayerColor(currentIndex)
+            }
+
+            removeButtons.getOrNull(i)?.onMouseClicked = {
+                removePlayer(currentIndex)
+            }
+        }
+
+        // Add "add" button again, if necessary
+        if (!contentPane.contains(playerAdd)) {
+            contentPane.add(playerAdd)
+        }
+        playerAdd.posY -= BUTTON_HEIGHT
 
         validateInputs()
     }
