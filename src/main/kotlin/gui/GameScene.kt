@@ -379,8 +379,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         refreshAfterGameStart()
     }
 
-    // TODO if simulation speed / animations work -> change simulation speed parameter in start game (menu scenes)
-    private var simulationSpeed: Int = 700 // [ms]; default = normal speed
+    private var simulationSpeed: Int = NORMAL_SIMULATION_SPEED // [ms]; default = normal speed
     override fun refreshAfterGameStart() {
         // Get information about current game and players
         val game = rootService.currentGame ?: return
