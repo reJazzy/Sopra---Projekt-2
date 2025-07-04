@@ -28,7 +28,6 @@ import tools.aqua.bgw.visual.ImageVisual
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.absoluteValue
 
 // Constant values used
 const val PLAYER_TILE_BOARD_SIZE_W = 981.0
@@ -43,9 +42,9 @@ private val opponentButtonPositions = listOf(
     Coordinate(xCoord = 1242, yCoord = 930),
     Coordinate(xCoord = 1589, yCoord = 930)
 )
-const val SLOW_SIMULATION_SPEED = 1000
-const val NORMAL_SIMULATION_SPEED = 500
-const val FAST_SIMULATION_SPEED = 300
+const val SLOW_SIMULATION_SPEED = 10000
+const val NORMAL_SIMULATION_SPEED = 3000
+const val FAST_SIMULATION_SPEED = 1000
 
 /**
  * [BoardGameScene] which is the central scene of the NovaLunaGame. It displays the moon wheel, draw stack as well as
@@ -227,6 +226,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     ).apply {
         onMouseClicked = {
             rootService.playerActionService.undo()
+            showStatusMessage("Last Action Undone")
             // TODO drop last from game log
         }
     }
@@ -239,6 +239,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     ).apply {
         onMouseClicked = {
             rootService.playerActionService.redo()
+            showStatusMessage("Last Action Redone")
             // TODO update players tile map
         }
     }
@@ -251,6 +252,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     ).apply {
         onMouseClicked = {
             rootService.gameService.saveGame()
+            showStatusMessage("Game Saved")
         }
     }
 
@@ -262,6 +264,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     ).apply {
         onMouseClicked = {
             simulationSpeed = SLOW_SIMULATION_SPEED
+            showStatusMessage("New Simulation Speed: $SLOW_SIMULATION_SPEED ms")
         }
     }
 
@@ -273,6 +276,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     ).apply {
         onMouseClicked = {
             simulationSpeed = NORMAL_SIMULATION_SPEED
+            showStatusMessage("New Simulation Speed: $NORMAL_SIMULATION_SPEED ms")
+
         }
     }
 
@@ -284,7 +289,19 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     ).apply {
         onMouseClicked = {
             simulationSpeed = FAST_SIMULATION_SPEED
+            showStatusMessage("New Simulation Speed: $FAST_SIMULATION_SPEED ms")
+
         }
+    }
+
+    // Label to display changes in simulation speed / undo, redo, save
+    private val promptLabel = Label(
+        posX = 1441, posY = 85,
+        width = 400, height = 60,
+        alignment = Alignment.CENTER_LEFT,
+        font = Font(size = 40, color = Color("#FFFFFF"), family = "Just Me Again Down Here")
+    ).apply {
+        isVisible = false
     }
 
     private val overlayComponents = mutableListOf<ComponentView>()
@@ -356,7 +373,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         addComponents(
             refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
             simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel,
-            switchTurnButton, drawPile, drawPileCount, moonWheelView
+            switchTurnButton, drawPile, drawPileCount, moonWheelView, promptLabel
         )
 
         refreshAfterGameStart()
@@ -482,14 +499,12 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         refillButtonVisibility()
 
-        // TODO as soon as bot and main are merged: remove "//"
-        //Bot setup
-        if (currentPlayer.playerType != PlayerType.LOCAL) {
-            DelayAnimation(simulationSpeed).onFinished = {
-               rootService.botService.doBotTurn(currentPlayer.playerType)
-            }
-           this.playAnimation(DelayAnimation(simulationSpeed))
+        // Bot setup
+        val delay = DelayAnimation(simulationSpeed)
+        delay.onFinished = {
+            rootService.botService.doBotTurn(currentPlayer.playerType)
         }
+        this.playAnimation(delay)
     }
 
     private fun showPlayerPane(playerIdx: Int){
@@ -607,17 +622,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             }
         }
 
-
         wheelViews.forEach { it.isDisabled = false }
 
-        // TODO as soon as bot and main are merged: remove "//"
         // Bot setup
-//        if (currentPlayer.playerType != PlayerType.LOCAL) {
-//            DelayAnimation(simulationSpeed).onFinished = {
-//                rootService.botService.doBotTurn(currentPlayer.playerType)
-//            }
-//            this.playAnimation(DelayAnimation(simulationSpeed))
-//        }
+        val delay = DelayAnimation(simulationSpeed)
+        delay.onFinished = {
+            rootService.botService.doBotTurn(currentPlayer.playerType)
+        }
+        this.playAnimation(delay)
+
         selectedTile = null
         playerTileBoard.interactive = true
     }
@@ -794,6 +807,21 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             }
         }
         refillButtonVisibility()
+    }
+
+    /**
+     * Function to display new simulation speed settings (after button has been clicked) / display that an action has
+     * been undone, redone oder the game has been saved.
+     */
+    private fun showStatusMessage(prompt: String) {
+        promptLabel.text = prompt
+        promptLabel.isVisible = true
+
+        val showLabel = DelayAnimation(duration = 1500)
+        showLabel.onFinished = {
+            promptLabel.isVisible = false
+        }
+        playAnimation(showLabel)
     }
 
 }
