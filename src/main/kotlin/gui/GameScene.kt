@@ -563,11 +563,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
         val opponents = game.players.filter { it != currentPlayer }
-        val remainingTiles = currentPlayer.tokens
 
         // Draw pile count and current player label
         drawPileCount.text = game.drawPile.size.toString()
-        currentPlayerLabel.text = "${currentPlayer.name} ($remainingTiles Tokens Left)"
+        currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
 
         // Refill button
         refillButtonVisibility()
@@ -759,7 +758,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         }
 
         // Update label
-        currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens - 1} Tokens Left)"
+        currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
         selectedTile = null
         playerTileBoard.interactive = true
     }
