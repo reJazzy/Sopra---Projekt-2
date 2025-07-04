@@ -86,15 +86,15 @@ class HostMenuScene1(private val rootService: RootService) : MenuScene(width = 1
                 PlayerType.RANDOM_BOT,
                 PlayerType.HARD_BOT
             )
-            val selectedPlayerType = playerModes[selectedPlayerModeIndex]
-            rootService.networkService.client?.playerType = selectedPlayerType
 
             // Host game
             if(enterNameButton.text.trim().isNotEmpty() && setSessionID.text.trim().isNotEmpty()) {
                 rootService.networkService.hostGame(secret = "neumond25",
                     name = enterNameButton.text.trim(),
-                    sessionID = setSessionID.text.trim())
-
+                    sessionID = setSessionID.text.trim()
+                )
+                val selectedPlayerType = playerModes[selectedPlayerModeIndex]
+                rootService.networkService.client?.playerType = selectedPlayerType
                 // Switch to HostMenuScene2
                 NovaLunaApplication.showMenuScene(HostMenuScene2(rootService))
             } else {

@@ -1,6 +1,9 @@
 package gui
 
+import entity.Player
 import entity.PlayerColor
+import entity.PlayerType
+import service.ConnectionState
 import service.Refreshable
 import service.RootService
 
@@ -46,7 +49,14 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         visual = ImageVisual("hostMenuScene/startWithDisplayedOrderButton.png")
     ).apply {
         onMouseClicked = {
-           // todo
+            val player = collectPlayerData()
+            checkNotNull(player) {"Error in hosting a game: somehow players are null"}
+            rootService.networkService.startNewHostedGame(
+                playerList = player,
+                isFirstGame = firstGameCheckBox.isChecked,
+                randomOrder = false,
+                speed = 500 // normal speed as default
+            )
         }
     }
 
@@ -57,7 +67,14 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         visual = ImageVisual("hostMenuScene/startWithRandomOrderButton.png")
     ).apply {
         onMouseClicked = {
-            // todo
+            val player = collectPlayerData()
+            checkNotNull(player) {"Error in hosting a game: somehow players are null"}
+            rootService.networkService.startNewHostedGame(
+                playerList = player,
+                isFirstGame = firstGameCheckBox.isChecked,
+                randomOrder = true,
+                speed = 500 // normal speed as default
+            )
         }
     }
 
@@ -84,7 +101,7 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
 
     // Initialise the scene with all its components
     init {
-        background = ImageVisual("background.jpg", width = 1920, height = 1080)
+        background = ImageVisual("background.jpg")
         addComponents(hostMenuSceneTitle, firstGameCheckBox, startWithRandomOrderButton,
             startWithDisplayedOrderButton)
 
@@ -131,11 +148,66 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
     }
 
     /**
+     * Add all players that are currently connected to the host to the scene.
+     */
+    private fun addConnectedPlayers(otherPlayers : List<String>?) {
+        if (otherPlayers == null) return
+
+        println(">>> entering addConnectedPlayers")
+        otherPlayers.forEach { name ->
+            joinedPlayers.add(name)
+            println(joinedPlayers)
+            playerColors[name] = PlayerColor.WHITE
+            colorIndices[name] = 0
+
+            val index = joinedPlayers.size - 1
+            val posY = 288 + index * 114
+
+            val nameLabel = Label(
+                text = name,
+                posX = 787, posY = posY,
+                width = 346, height = 114,
+                font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
+                visual = ImageVisual("hostMenuScene/blankBox.png")
+            )
+
+            val colorButton = Button(
+                posX = 1158, posY = posY + 32,
+                width = 70, height = 70,
+                visual = ImageVisual(colorImages[PlayerColor.WHITE]!!)
+            ).apply {
+                onMouseClicked = {
+                    cycleColor(name)
+                    updateStartButtonState()
+                }
+            }
+
+            joinedPlayerLabels[name] = nameLabel
+            colorButtons[name] = colorButton
+
+            addComponents(nameLabel, colorButton)
+        }
+    }
+
+    /**
      * Called after a player joins the host menu scene. Displays the players name and adds an icon that lets the host
      * choose the player color.
      */
     override fun refreshHostMenuScene() {
-       // todo
+        if(rootService.networkService.connectionState != ConnectionState.WAITING_FOR_GUEST) return
+        NovaLunaApplication.showMenuScene(this)
+        // Clean previous player labels/buttons
+        joinedPlayerLabels.values.forEach { removeComponents(it) }
+        colorButtons.values.forEach { removeComponents(it) }
+
+        joinedPlayers.clear()
+        joinedPlayerLabels.clear()
+        colorButtons.clear()
+        colorIndices.clear()
+        playerColors.clear()
+
+        addHostPlayer()
+        addConnectedPlayers(rootService.networkService.client?.otherPlayers)
         updateStartButtonState()
     }
 
@@ -168,6 +240,37 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
     private fun updateStartButtonState() {
         startWithRandomOrderButton.isDisabled = !canStartGame()
         startWithDisplayedOrderButton.isDisabled = !canStartGame()
+    }
+
+    /**
+     * Function to get the relevant data for the game set up (start buttons with or without random order)
+     */
+    /**
+     * Function to get the relevant data for the game set up (start buttons with or without random order)
+     */
+    private fun collectPlayerData(): List<Player>? {
+        println(rootService.networkService.client?.playerName)
+        val clientName = rootService.networkService.client?.playerName ?: return null
+        println(rootService.networkService.client?.playerType)
+        val clientType = rootService.networkService.client?.playerType ?: return null
+
+        val players = joinedPlayers.map { name ->
+            val color = playerColors[name] ?: return null
+            val type = if (name == clientName) clientType else PlayerType.NETWORK
+            val height = joinedPlayers.indexOf(name)
+            Player(
+                name = name,
+                height = height,
+                playerType = type,
+                playerColor = color
+            )
+        }
+
+        // Optional: Check for duplicate names or colors
+        if (players.map { it.name }.toSet().size != players.size) return null
+        if (players.map { it.playerColor }.toSet().size != players.size) return null
+
+        return players
     }
 
 }

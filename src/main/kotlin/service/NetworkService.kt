@@ -296,10 +296,10 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
     /**
      * Function that will be called, if a player joins or leave while the host is in
-     * [ConnectionState.WAITING_FOR_GUEST]. It calls the refreshHostMenuScene which should update the HostMenuScene
+     * [ConnectionState.WAITING_FOR_GUEST]. It calls the updateHostMenuScene which should update the HostMenuScene
      * and display all players, that are connected to the given session (before actually starting the game).
      */
-    fun refreshHostMenuScene() {
+    fun updateHostMenuScene() {
         onAllRefreshables {
             refreshHostMenuScene()
         }
