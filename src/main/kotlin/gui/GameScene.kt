@@ -498,14 +498,22 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         saveGameButton.isVisible = !isNetworkGame
         switchTurnButton.isVisible = false // visible after placeTile!
 
+        // Show simulation speed buttons only if at least one player is a bot
+        val hasBotPlayer = game.players.any { it.playerType != PlayerType.LOCAL }
+        simulationSpeedSlowButton.isVisible = hasBotPlayer
+        simulationSpeedNormalButton.isVisible = hasBotPlayer
+        simulationSpeedFastButton.isVisible = hasBotPlayer
+
         refillButtonVisibility()
 
         // Bot setup
-        val delay = DelayAnimation(simulationSpeed)
-        delay.onFinished = {
-            rootService.botService.doBotTurn(currentPlayer.playerType)
+        if (currentPlayer.playerType != PlayerType.LOCAL) {
+            val delay = DelayAnimation(simulationSpeed)
+            delay.onFinished = {
+                rootService.botService.doBotTurn(currentPlayer.playerType)
+            }
+            this.playAnimation(delay)
         }
-        this.playAnimation(delay)
     }
 
     private fun showPlayerPane(playerIdx: Int){
@@ -626,11 +634,13 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         wheelViews.forEach { it.isDisabled = false }
 
         // Bot setup
-        val delay = DelayAnimation(simulationSpeed)
-        delay.onFinished = {
-            rootService.botService.doBotTurn(currentPlayer.playerType)
+        if (currentPlayer.playerType != PlayerType.LOCAL) {
+            val delay = DelayAnimation(simulationSpeed)
+            delay.onFinished = {
+                rootService.botService.doBotTurn(currentPlayer.playerType)
+            }
+            this.playAnimation(delay)
         }
-        this.playAnimation(delay)
 
         selectedTile = null
     }
