@@ -340,7 +340,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
     // Initialise the scene with all its components
     init {
-        background = ImageVisual("background_transparent.png", width = 1920, height = 1080)
+        background = ImageVisual("background_transparent.jpg")
 
         // Dummys for player tile board (-> initialised in refreshAfterGameStart)
         playerTileGrid = GridPane<TokenView>(

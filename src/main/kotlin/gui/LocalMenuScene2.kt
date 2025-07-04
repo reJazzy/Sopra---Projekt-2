@@ -34,7 +34,7 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
     // Pane (used for add / remove player)
     private val contentPane = Pane<UIComponent>(
         width = 1920, height = 1080,
-        visual = ImageVisual("background.jpg", width = 1920, height = 1080)
+        visual = ImageVisual("background.jpg")
     )
 
     // Title of the scene
