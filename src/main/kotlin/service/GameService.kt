@@ -131,10 +131,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         // TODO adding starting metadata to gameLog
-
         onAllRefreshables {
             refreshAfterGameStart()
         }
+        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
     }
 
     /**
@@ -168,7 +168,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 checkNotNull(taskColor) { "Not a supported task color" }
                 task1.tileDots.add(taskColor)
             }
-        } else task1.isSolved = true // unsure if empty tasks start as solved
+        } else task1.isSolved = false
 
         val task2 = TileTask()
         if (tileTask2 != "") {
@@ -183,7 +183,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 checkNotNull(taskColor) { "Not a supported task color" }
                 task2.tileDots.add(taskColor)
             }
-        } else task2.isSolved = true // unsure if empty tasks start as solved
+        } else task2.isSolved = false
 
         val task3 = TileTask()
         if (tileTask3 != "") {
@@ -198,7 +198,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 checkNotNull(taskColor) { "Not a supported task color" }
                 task3.tileDots.add(taskColor)
             }
-        } else task3.isSolved = true // unsure if empty tasks start as solved
+        } else task3.isSolved = false
 
         return Tile(id, cost, task1, task2, task3, color)
     }
@@ -247,30 +247,30 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     fun switchTurn() {
         //save game state and check if a game is running
         val game = rootService.currentGame
-        checkNotNull(game) {"There is no game currently running"}
+        checkNotNull(game) { "There is no game currently running" }
 
         //saves current player
         val player = game.players[game.currentPlayer]
 
         // End Game Conditions:
         // 1. if the draw pile and the moon wheel is empty end the game
-        if (game.drawPile.isEmpty() && game.moonWheel.slots.all { it == null }){
+        if (game.drawPile.isEmpty() && game.moonWheel.slots.all { it == null }) {
             endGame()
             return
         }
         // 2. when the player who ends his turn has no more tokens the game ends
-        if (player.tokens==0){
+        if (player.tokens == 0) {
             endGame()
             return
         }
 
         //if the moon wheel is empty fill it back up from the draw stack
-        if (game.moonWheel.slots.all { it == null }){
+        if (game.moonWheel.slots.all { it == null }) {
             rootService.playerActionService.fillSelectionTrack()
         }
 
         // saves the least amount of travelled distance
-        val minimumTravelled = game.players.minOf{it.travelledDistance}
+        val minimumTravelled = game.players.minOf { it.travelledDistance }
         // filters all players with the lowest travelled distance
         val playersListOfMinDistance = game.players.filter { it.travelledDistance == minimumTravelled }
 
@@ -279,15 +279,13 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             //if yes set the player with the highest Height to current player
             val highestHeightPlayer = playersListOfMinDistance.maxBy { it.height }
             game.currentPlayer = game.players.indexOf(highestHeightPlayer)
-        }
-        else{
+        } else {
             //if no simply set the player with the lowest travelled distance to current player
             val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
             game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
         }
-
         /* if currentGame is a networkGame and the player that calls the function is on his turn, sendTurn */
-        if(game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
+        if (game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
             val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
 
             rootService.networkService.sendTurn(
@@ -300,7 +298,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             // set trackRefilled to false again
             game.trackRefilled = false
         }
-
+        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
         onAllRefreshables { refreshAfterSwitchTurn() }
     }
 
