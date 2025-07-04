@@ -7,6 +7,7 @@ import service.RootService
 
 import tools.aqua.bgw.core.MenuScene
 import tools.aqua.bgw.visual.ImageVisual
+import tools.aqua.bgw.visual.ColorVisual
 import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
 import tools.aqua.bgw.util.Font
@@ -37,10 +38,20 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         visual = ImageVisual("background.jpg", width = 1920, height = 1080)
     )
 
+    // Error label (for start buttons)
+    private val errorLabel = Label(
+        text = "",
+        posX = 787, posY = 222,
+        width = 349, height = 48,
+        alignment = Alignment.CENTER,
+        font = Font(size = 32, color = Color("#FFFFFF"), family = "Just Me Again Down Here"),
+        visual = ColorVisual(Color("#3B0B07"))
+    )
+
     // Title of the scene
     private val localMenuSceneTitle = Label(
         text = "Set Up To 4 Players",
-        posX = 550, posY = 54,
+        posX = 550, posY = 30,
         width = 864, height = 192,
         alignment = Alignment.CENTER,
         font = Font(size = 128, Color("#A2B3F6"), "Just Me Again Down Here")
@@ -136,12 +147,14 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
     // Initialise the scene with all its components (and two player inputs per default)
     init {
         contentPane.addAll(localMenuSceneTitle, backButton, startWithDisplayedOrderButton,
-            startWithRandomOrderButton, playerAdd, firstGameCheckBox)
+            startWithRandomOrderButton, playerAdd, firstGameCheckBox, errorLabel)
 
         addPlayer()
         addPlayer()
 
         addComponents(contentPane)
+
+        validateInputs()
     }
 
     /**
@@ -196,6 +209,12 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         if (playerInputs.size >= MAX_PLAYER_LIMIT) {
             contentPane.remove(playerAdd)
         }
+
+        nameInput.onKeyPressed = {
+            validateInputs()
+        }
+
+        validateInputs()
     }
 
     /**
@@ -238,6 +257,8 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
 
         colorIndices[index] = (colorIndices[index] + 1) % availableColors.size
         colorButtons[index].visual = ImageVisual(colorImages.getValue(availableColors[colorIndices[index]]))
+
+        validateInputs()
     }
 
     /**
@@ -255,11 +276,44 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         }
         val botTypes = botIndices.toList()
 
-        // No blank names and no redundant color selection
-        if (names.any { it.isBlank() }) return null
-        if (colors.toSet().size < colors.size) return null
-
         return Triple(names, colors, botTypes)
+    }
+
+    /**
+     * Function to validate input -> show error message as long as the colors are not distinct
+     */
+    private fun validateInputs() {
+        val names = playerInputs.map { it.text.trim() }
+        val colors = colorIndices.map {
+            listOf(
+                PlayerColor.WHITE,
+                PlayerColor.ORANGE,
+                PlayerColor.BLACK,
+                PlayerColor.BLUE
+            )[it]
+        }
+
+        when {
+            names.any { it.isBlank() } -> {
+                errorLabel.isVisible = true
+                errorLabel.text = "Empty names are not allowed."
+                startWithDisplayedOrderButton.isDisabled = true
+                startWithRandomOrderButton.isDisabled = true
+            }
+
+            colors.toSet().size < colors.size -> {
+                errorLabel.isVisible = true
+                errorLabel.text = "The player colors must be distinct."
+                startWithDisplayedOrderButton.isDisabled = true
+                startWithRandomOrderButton.isDisabled = true
+            }
+
+            else -> {
+                errorLabel.isVisible = false
+                startWithDisplayedOrderButton.isDisabled = false
+                startWithRandomOrderButton.isDisabled = false
+            }
+        }
     }
 
 }
