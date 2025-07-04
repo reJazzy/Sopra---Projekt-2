@@ -43,9 +43,9 @@ private val opponentButtonPositions = listOf(
     Coordinate(xCoord = 1242, yCoord = 930),
     Coordinate(xCoord = 1589, yCoord = 930)
 )
-const val SLOW_SIMULATION_SPEED = 10000
-const val NORMAL_SIMULATION_SPEED = 3000
-const val FAST_SIMULATION_SPEED = 1000
+const val SLOW_SIMULATION_SPEED = 5000
+const val NORMAL_SIMULATION_SPEED = 1000
+const val FAST_SIMULATION_SPEED = 500
 
 /**
  * [BoardGameScene] which is the central scene of the NovaLunaGame. It displays the moon wheel, draw stack as well as

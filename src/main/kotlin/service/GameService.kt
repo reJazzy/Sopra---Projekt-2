@@ -298,7 +298,6 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             // set trackRefilled to false again
             game.trackRefilled = false
         }
-        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
         onAllRefreshables { refreshAfterSwitchTurn() }
     }
 
