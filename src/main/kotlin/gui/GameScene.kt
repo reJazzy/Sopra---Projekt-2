@@ -28,7 +28,8 @@ import tools.aqua.bgw.visual.ImageVisual
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
-
+import tools.aqua.bgw.visual.CompoundVisual
+import tools.aqua.bgw.visual.SingleLayerVisual
 
 // Constant values used
 const val PLAYER_TILE_BOARD_SIZE_W = 981.0
@@ -159,11 +160,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                     visual = ColorVisual(fieldColor)
                 ).apply {
                     onMouseClicked = {
-                        if(selectedTile != null) {
+                        if (selectedTile != null) {
                             val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
                             rootService.playerActionService.placeTile(coord, selectedTile!!)
-
-                            // Reset
                             selectedTile = null
                         }
                     }
@@ -345,8 +344,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             }
             grids[idx % columns, idx / columns] = tokenView
         }
-
-
         val closeButtonOverlay = Button(
             posX = width - 70.0, posY = 20.0, width = 50, height = 50,
             visual = ImageVisual("gameScene/closeButton.png"),
@@ -354,8 +351,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         overlayComponents.add(closeButtonOverlay)
 
         addComponents(*overlayComponents.toTypedArray())
-
     }
+
     // Initialise the scene with all its components
     init {
         background = ImageVisual("background_transparent.jpg")
@@ -558,7 +555,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 boardGrids[gridPosX, gridPosY] = tokVis
             }
         }
-
 
         val closeButton = Button(
             posX = width - 70.0, posY = 20.0, width = 50.0, height = 50.0,
@@ -765,30 +761,64 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     override fun refreshAfterTilePlaced(chosenTile: Tile) {
-        // Get current game and player
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
+        val gridSize = playerTileGrid.columns
 
         // Coordinate (from previously chosenTile)
         val placedCoordinate = currentPlayer.playerTileBoard.entries.find { it.value == chosenTile }?.key ?: return
-
-        // Placement in grid
-        val gridSize = playerTileGrid.columns
         val gridX = placedCoordinate.xCoord + gridSize / 2
         val gridY = placedCoordinate.yCoord + gridSize / 2
 
+        // Rebuild the visual using CompoundVisual
+        val visuals = mutableListOf<SingleLayerVisual>()
+
+        // Tile visual
+        visuals += ImageVisual("tiles/%02d.png".format(chosenTile.id))
+
+        // Optional markers for solved tasks
+        listOf(chosenTile.task1, chosenTile.task2, chosenTile.task3).forEachIndexed { _, task ->
+            if (task?.isSolved == true) {
+                visuals += ImageVisual("gameScene/${currentPlayer.playerColor.name.lowercase()}Token.png").apply {
+                    opacity = 0.9
+                }
+            }
+        }
+
+        // Apply new compound visual to the cell
         playerTileGrid[gridX.toInt(), gridY.toInt()]?.apply {
-            visual     = tileViews[chosenTile].visual
+            visual = CompoundVisual(visuals)
             isDisabled = true
+        }
+
+        // Update ALL tiles of player (in case older ones got solved now)
+        currentPlayer.playerTileBoard.forEach { (coord, tile) ->
+            val gx = (coord.xCoord + gridSize/2).toInt()
+            val gy = (coord.yCoord + gridSize/2).toInt()
+
+            val visualsForTile = mutableListOf<SingleLayerVisual>()
+            visualsForTile += ImageVisual("tiles/%02d.png".format(tile.id))
+
+            listOf(tile.task1, tile.task2, tile.task3).forEachIndexed { _, t ->
+                if (t?.isSolved == true) {
+                    visualsForTile += ImageVisual(
+                        path = "gameScene/${currentPlayer.playerColor.name.lowercase()}Token.png",
+                    ).apply {
+                        opacity = 0.9
+                    }
+                }
+            }
+
+            playerTileGrid[gx, gy]?.apply {
+                visual = CompoundVisual(visualsForTile)
+                isDisabled = true
+            }
         }
 
         // Update label
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
         selectedTile = null
-
-        // Show switch turn button
         switchTurnButton.isVisible = true
-
     }
 
     override fun refreshAfterSelectionTrackFilled() {
