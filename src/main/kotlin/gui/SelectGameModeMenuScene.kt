@@ -51,7 +51,7 @@ class SelectGameModeMenuScene(private val rootService: RootService) : MenuScene(
         visual = ImageVisual("selectGameModeScene/hostButton.png")
     ).apply {
         onMouseClicked = {
-            NovaLunaApplication.showMenuScene(HostMenuScene(rootService))
+            NovaLunaApplication.showMenuScene(HostMenuScene2(rootService))
         }
     }
 
