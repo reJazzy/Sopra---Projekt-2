@@ -28,7 +28,7 @@ import tools.aqua.bgw.visual.ImageVisual
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.absoluteValue
+
 
 // Constant values used
 const val PLAYER_TILE_BOARD_SIZE_W = 981.0
@@ -147,7 +147,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             posX = 0, posY = 0,
             columns = gridSize, rows = gridSize,
             spacing = 2.0,
-            layoutFromCenter = false
+            layoutFromCenter = true
         )
 
         // "chess-like" board
@@ -369,6 +369,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
         val opponents = game.players.filter { it != currentPlayer }
+
 
         // Reset all selections and clear collections
         selectedTile = null
@@ -619,7 +620,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 //            this.playAnimation(DelayAnimation(simulationSpeed))
 //        }
         selectedTile = null
-        playerTileBoard.interactive = true
     }
 
     private fun refreshPlayerTileBoard(currentPlayer: Player) {
@@ -652,10 +652,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val currentPlayer = game.players[game.currentPlayer]
 
         // 1) Move the meeple graphic to the slot we just clicked
-        if (lastChosenWheelSlot >= 0) {
-            meepleView.posX = moonWheelSlots[lastChosenWheelSlot].xCoord - meepleView.width  / 2
-            meepleView.posY = moonWheelSlots[lastChosenWheelSlot].yCoord - meepleView.height / 2
-        }
+        // 1) Always move the meeple to wherever the service put it
+        val meeplePos = game.moonWheel.meeplePosition
+        meepleView.posX = moonWheelSlots[meeplePos].xCoord - meepleView.width  / 2
+        meepleView.posY = moonWheelSlots[meeplePos].yCoord - meepleView.height / 2
+
         run {
             val activePlayerIndex = game.currentPlayer
             val tileCost = chosenTile.cost
@@ -682,7 +683,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         } else{
             // we’re in the “place a non-first tile” case
             selectedTile = chosenTile
-            playerTileBoard.interactive = false
 
             // fetch only *this* player's occupied coords
             val placed = currentPlayer.playerTileBoard.keys
@@ -762,10 +762,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Update label
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
         selectedTile = null
-        playerTileBoard.interactive = true
 
         // Show switch turn button
         switchTurnButton.isVisible = true
+
     }
 
     override fun refreshAfterSelectionTrackFilled() {
