@@ -478,6 +478,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         undoButton.isVisible = !isNetworkGame
         redoButton.isVisible = !isNetworkGame
         saveGameButton.isVisible = !isNetworkGame
+        switchTurnButton.isVisible = false // visible after placeTile!
 
         refillButtonVisibility()
 
@@ -568,8 +569,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         drawPileCount.text = game.drawPile.size.toString()
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
 
-        // Refill button
+        // Refill and switch turn button
         refillButtonVisibility()
+        switchTurnButton.isVisible = false
 
         // Refresh the current player's tile board
         refreshPlayerTileBoard(currentPlayer)
@@ -761,6 +763,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
         selectedTile = null
         playerTileBoard.interactive = true
+
+        // Show switch turn button
+        switchTurnButton.isVisible = true
     }
 
     override fun refreshAfterSelectionTrackFilled() {

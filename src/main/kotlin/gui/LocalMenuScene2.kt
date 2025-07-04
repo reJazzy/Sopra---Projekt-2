@@ -7,6 +7,7 @@ import service.RootService
 
 import tools.aqua.bgw.core.MenuScene
 import tools.aqua.bgw.visual.ImageVisual
+import tools.aqua.bgw.visual.ColorVisual
 import tools.aqua.bgw.components.uicomponents.Button
 import tools.aqua.bgw.components.uicomponents.Label
 import tools.aqua.bgw.util.Font
@@ -37,10 +38,20 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         visual = ImageVisual("background.jpg")
     )
 
+    // Error label (for start buttons)
+    private val errorLabel = Label(
+        text = "",
+        posX = 787, posY = 222,
+        width = 349, height = 48,
+        alignment = Alignment.CENTER,
+        font = Font(size = 32, color = Color("#FFFFFF"), family = "Just Me Again Down Here"),
+        visual = ColorVisual(Color("#3B0B07"))
+    )
+
     // Title of the scene
     private val localMenuSceneTitle = Label(
         text = "Set Up To 4 Players",
-        posX = 550, posY = 54,
+        posX = 550, posY = 30,
         width = 864, height = 192,
         alignment = Alignment.CENTER,
         font = Font(size = 128, Color("#A2B3F6"), "Just Me Again Down Here")
@@ -130,18 +141,21 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
     private val playerInputs = mutableListOf<TextField>()
     private val botButtons = mutableListOf<Button>()
     private val colorButtons = mutableListOf<Button>()
+    private val removeButtons = mutableListOf<Button?>()
     private val botIndices = mutableListOf<Int>()
     private val colorIndices = mutableListOf<Int>()
 
     // Initialise the scene with all its components (and two player inputs per default)
     init {
         contentPane.addAll(localMenuSceneTitle, backButton, startWithDisplayedOrderButton,
-            startWithRandomOrderButton, playerAdd, firstGameCheckBox)
+            startWithRandomOrderButton, playerAdd, firstGameCheckBox, errorLabel)
 
         addPlayer()
         addPlayer()
 
         addComponents(contentPane)
+
+        validateInputs()
     }
 
     /**
@@ -182,20 +196,113 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
             }
         }
 
+        // Remove player (only show for 3rd and 4th player)
+        val removeButton:Button? = if(index >=2) {
+            Button(
+                posX = 1238, posY = 320 + index * 114 + 4,
+                width = 70, height = 70,
+                visual = ImageVisual("localMenuScene2/removeSymbol.png")
+            ).apply {
+                onMouseClicked = {
+                    removePlayer(index)
+                }
+            }
+        } else { null }
+
         playerInputs.add(nameInput)
         botButtons.add(botButton)
         colorButtons.add(colorButton)
         botIndices.add(0)
         colorIndices.add(0)
 
+        // Add components
         contentPane.addAll(nameInput, botButton, colorButton)
+        if (removeButton != null) {
+            removeButtons.add(removeButton)
+            contentPane.add(removeButton)
+        } else { removeButtons.add(null) }
 
         playerAdd.posY += BUTTON_HEIGHT
 
-        // Remove button after fourth player has been added
+        // Remove "add" button after fourth player has been added
         if (playerInputs.size >= MAX_PLAYER_LIMIT) {
             contentPane.remove(playerAdd)
         }
+
+        // Show "add" button again, after a player has been removed
+        if (playerInputs.size < MAX_PLAYER_LIMIT && !contentPane.contains(playerAdd)) {
+            contentPane.add(playerAdd)
+        }
+
+        // Validate inputs
+        nameInput.onKeyReleased = { validateInputs() }
+        validateInputs()
+    }
+
+    /**
+     * Function to remove players (only player 3 and 4 as the minimum is set to 2 players)
+     */
+    private fun removePlayer(index: Int) {
+        if (playerInputs.size <= 2) return // Minimum = 2 players
+
+        // Remove components
+        contentPane.remove(playerInputs[index])
+        contentPane.remove(botButtons[index])
+        contentPane.remove(colorButtons[index])
+        removeButtons[index]?.let { removeButton ->
+            contentPane.remove(removeButton)
+        }
+
+        // Remove from lists
+        playerInputs.removeAt(index)
+        botButtons.removeAt(index)
+        colorButtons.removeAt(index)
+        removeButtons.removeAt(index)
+        botIndices.removeAt(index)
+        colorIndices.removeAt(index)
+
+        // Reposition
+        for (i in index until playerInputs.size) {
+            val offset = BUTTON_HEIGHT
+
+            playerInputs[i].posY -= offset
+            botButtons[i].posY -= offset
+            colorButtons[i].posY -= offset
+
+            removeButtons[i]?.let { removeButton ->
+                removeButton.posY -= offset
+
+                val currentIndex = i
+                removeButton.onMouseClicked = {
+                    removePlayer(currentIndex)
+                }
+            }
+        }
+
+        // Update event handler
+        for (i in index until playerInputs.size) {
+            val currentIndex = i
+
+            botButtons[i].onMouseClicked = {
+                selectPlayerMode(currentIndex)
+            }
+
+            colorButtons[i].onMouseClicked = {
+                selectPlayerColor(currentIndex)
+            }
+
+            removeButtons.getOrNull(i)?.onMouseClicked = {
+                removePlayer(currentIndex)
+            }
+        }
+
+        // Add "add" button again, if necessary
+        if (!contentPane.contains(playerAdd)) {
+            contentPane.add(playerAdd)
+        }
+        playerAdd.posY -= BUTTON_HEIGHT
+
+        validateInputs()
     }
 
     /**
@@ -238,6 +345,8 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
 
         colorIndices[index] = (colorIndices[index] + 1) % availableColors.size
         colorButtons[index].visual = ImageVisual(colorImages.getValue(availableColors[colorIndices[index]]))
+
+        validateInputs()
     }
 
     /**
@@ -255,11 +364,44 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         }
         val botTypes = botIndices.toList()
 
-        // No blank names and no redundant color selection
-        if (names.any { it.isBlank() }) return null
-        if (colors.toSet().size < colors.size) return null
-
         return Triple(names, colors, botTypes)
+    }
+
+    /**
+     * Function to validate input -> show error message as long as the colors are not distinct
+     */
+    private fun validateInputs() {
+        val names = playerInputs.map { it.text.trim() }
+        val colors = colorIndices.map {
+            listOf(
+                PlayerColor.WHITE,
+                PlayerColor.ORANGE,
+                PlayerColor.BLACK,
+                PlayerColor.BLUE
+            )[it]
+        }
+
+        when {
+            names.any { it.isBlank() } -> {
+                errorLabel.isVisible = true
+                errorLabel.text = "Empty names are not allowed."
+                startWithDisplayedOrderButton.isDisabled = true
+                startWithRandomOrderButton.isDisabled = true
+            }
+
+            colors.toSet().size < colors.size -> {
+                errorLabel.isVisible = true
+                errorLabel.text = "The player colors must be distinct."
+                startWithDisplayedOrderButton.isDisabled = true
+                startWithRandomOrderButton.isDisabled = true
+            }
+
+            else -> {
+                errorLabel.isVisible = false
+                startWithDisplayedOrderButton.isDisabled = false
+                startWithRandomOrderButton.isDisabled = false
+            }
+        }
     }
 
 }
