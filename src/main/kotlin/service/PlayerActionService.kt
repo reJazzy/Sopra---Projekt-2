@@ -140,23 +140,25 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *
      *  @param selectedPlace The coordinates where the tile should be placed.
      *  @param selectedTile The tile that should be placed.
+     *  @param board The player tile board where the tile should be placed on
      *
      *  @throws IllegalStateException When no game is currently running
      *  @throws IllegalArgumentException When the [selectedPlace] is already occupied by another tile.
      *  @throws IllegalArgumentException When no other tiles are adjacent to [selectedPlace],
      *  unless the [Player.playerTileBoard] is completely empty before.
      */
-    fun placeTile(selectedPlace: Coordinate, selectedTile: Tile) {
+    fun placeTile(selectedPlace: Coordinate, selectedTile: Tile, board: MutableMap<Coordinate,
+            Tile> = getCurrentPlayerBoard(), isSimulation: Boolean = false) {
 
         // Get current game and check if it is running
         val game = rootService.currentGame
         checkNotNull(game) {"No game is currently running"}
 
         //Some short save
-        val activePlayer = game.players[game.currentPlayer]
+        //val activePlayer = game.players[game.currentPlayer]
 
         //Check if selectedPlace orthogonal to another Tile
-        val boardCoordinates = activePlayer.playerTileBoard.keys
+        val boardCoordinates = board.keys
         val directionList = listOf(
             Coordinate(0, -1), //up
             Coordinate(1,0),   //right
@@ -174,7 +176,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
                 break
             }
         }
-        if (!isThereANeighbor && activePlayer.playerTileBoard.isNotEmpty()){
+        if (!isThereANeighbor && board.isNotEmpty()){
             throw IllegalArgumentException("Selected place is not orthogonal to an existing tile")
         }
 
@@ -185,15 +187,15 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
         // placing the tile in players board
         // if it is the first one place it always on (0,0)
-        if (activePlayer.playerTileBoard.isEmpty()){
-            activePlayer.playerTileBoard[Coordinate(0,0)] = selectedTile
+        if (board.isEmpty()){
+            board[Coordinate(0,0)] = selectedTile
         }
         else{
-           activePlayer.playerTileBoard[selectedPlace] = selectedTile
+           board[selectedPlace] = selectedTile
         }
 
         //Go through every tile and checks if they are solved, when not try to solve them
-        for ((coordinate,tile) in activePlayer.playerTileBoard){
+        for ((coordinate,tile) in board){
             //For task 1
             if (tile.task1!=null){
                 if (!tile.task1.isSolved){
@@ -218,7 +220,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
         //TODO game log
 
-        onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
+        if(!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
 
     }
 
@@ -427,5 +429,11 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         }
         //Chosen slot is not valid
         return false
+    }
+
+    private fun getCurrentPlayerBoard(): MutableMap<Coordinate, Tile> {
+        val currentGame = rootService.currentGame
+        checkNotNull(currentGame)
+        return currentGame.players[currentGame.currentPlayer].playerTileBoard
     }
 }

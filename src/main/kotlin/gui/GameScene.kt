@@ -18,6 +18,7 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.core.Color
 import entity.PlayerColor
+import tools.aqua.bgw.animation.DelayAnimation
 import kotlin.collections.mapOf
 import tools.aqua.bgw.util.BidirectionalMap
 import tools.aqua.bgw.util.Coordinate
@@ -481,13 +482,13 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         refillButtonVisibility()
 
         // TODO as soon as bot and main are merged: remove "//"
-        // Bot setup
-//        if (currentPlayer.playerType != PlayerType.LOCAL) {
-//            DelayAnimation(simulationSpeed).onFinished = {
-//                rootService.botService.doBotTurn(currentPlayer.playerType)
-//            }
-//            this.playAnimation(DelayAnimation(simulationSpeed))
-//        }
+        //Bot setup
+        if (currentPlayer.playerType != PlayerType.LOCAL) {
+            DelayAnimation(simulationSpeed).onFinished = {
+               rootService.botService.doBotTurn(currentPlayer.playerType)
+            }
+           this.playAnimation(DelayAnimation(simulationSpeed))
+        }
     }
 
     private fun showPlayerPane(playerIdx: Int){
