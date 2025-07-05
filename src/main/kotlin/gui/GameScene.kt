@@ -642,26 +642,44 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     private fun refreshPlayerTileBoard(currentPlayer: Player) {
-        val gridSize = playerTileGrid.columns
-        val center = gridSize / 2
-
         // Reset all fields
-        for (x in 0 until gridSize) {
-            for (y in 0 until gridSize) {
-                val fieldColor = if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
-                playerTileGrid[x, y]?.visual = ColorVisual(fieldColor)
+        for (x in 0 until playerTileGrid.columns) {
+            for (y in 0 until playerTileGrid.columns) {
+                playerTileGrid[x, y]?.visual = ColorVisual(
+                    if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
+                )
                 playerTileGrid[x, y]?.isDisabled = false
             }
         }
 
-        // Fill in player tiles
+        // Fill in player tiles with correct visuals
         for ((coord, tile) in currentPlayer.playerTileBoard) {
-            val gridX = coord.xCoord + center
-            val gridY = coord.yCoord + center
+            val gridX = coord.xCoord + playerTileGrid.columns / 2
+            val gridY = coord.yCoord + playerTileGrid.columns / 2
 
-            if (gridX.toInt() in 0 until gridSize && gridY.toInt() in 0 until gridSize) {
-                playerTileGrid[gridX.toInt(), gridY.toInt()]?.visual = tileViews[tile].visual
-                playerTileGrid[gridX.toInt(), gridY.toInt()]?.isDisabled = true
+            if (gridX.toInt() in 0 until playerTileGrid.columns && gridY.toInt() in 0 until playerTileGrid.columns) {
+                val visuals = mutableListOf<SingleLayerVisual>()
+                visuals += ImageVisual("tiles/%02d.png".format(tile.id))
+
+                // Check which tasks are solved
+                val solvedTasks = mutableListOf<String>()
+                if (tile.task1?.isSolved == true) solvedTasks += "task1"
+                if (tile.task2?.isSolved == true) solvedTasks += "task2"
+                if (tile.task3?.isSolved == true) solvedTasks += "task3"
+
+                // Place token
+                if (solvedTasks.isNotEmpty()) {
+                    visuals += ImageVisual(
+                        "gameScene/tasks/${solvedTasks.joinToString("") + 
+                                "_${currentPlayer.playerColor.name.lowercase()}.png"}"
+                    ).apply {
+                        opacity = 0.9
+                    }
+                }
+                playerTileGrid[gridX.toInt(), gridY.toInt()]?.apply {
+                    visual = CompoundVisual(visuals)
+                    isDisabled = true
+                }
             }
         }
     }
@@ -763,63 +781,42 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     override fun refreshAfterTilePlaced(chosenTile: Tile) {
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
-        val gridSize = playerTileGrid.columns
 
-        // Coordinate (from previously chosenTile)
-        val placedCoordinate = currentPlayer.playerTileBoard.entries.find { it.value == chosenTile }?.key ?: return
-        val gridX = placedCoordinate.xCoord + gridSize / 2
-        val gridY = placedCoordinate.yCoord + gridSize / 2
-
-        // Rebuild the visual using CompoundVisual
-        val visuals = mutableListOf<SingleLayerVisual>()
-
-        // Tile visual
-        visuals += ImageVisual("tiles/%02d.png".format(chosenTile.id))
-
-        // Optional markers for solved tasks
-        listOf(chosenTile.task1, chosenTile.task2, chosenTile.task3).forEachIndexed { _, task ->
-            if (task?.isSolved == true) {
-                visuals += ImageVisual("gameScene/${currentPlayer.playerColor.name.lowercase()}Token.png").apply {
-                    opacity = 0.9
-                }
-            }
-        }
-
-        // Apply new compound visual to the cell
-        playerTileGrid[gridX.toInt(), gridY.toInt()]?.apply {
-            visual = CompoundVisual(visuals)
-            isDisabled = true
-        }
-
-        // Update ALL tiles of player (in case older ones got solved now)
+        // Update all tiles (in case older ones got solved)
         currentPlayer.playerTileBoard.forEach { (coord, tile) ->
-            val gx = (coord.xCoord + gridSize/2).toInt()
-            val gy = (coord.yCoord + gridSize/2).toInt()
+            val gx = (coord.xCoord + playerTileGrid.columns/2).toInt()
+            val gy = (coord.yCoord + playerTileGrid.columns/2).toInt()
 
             val visualsForTile = mutableListOf<SingleLayerVisual>()
             visualsForTile += ImageVisual("tiles/%02d.png".format(tile.id))
 
-            listOf(tile.task1, tile.task2, tile.task3).forEachIndexed { _, t ->
-                if (t?.isSolved == true) {
-                    visualsForTile += ImageVisual(
-                        path = "gameScene/${currentPlayer.playerColor.name.lowercase()}Token.png",
-                    ).apply {
-                        opacity = 0.9
-                    }
+            // Check which tasks are solved
+            val solvedTasks = mutableListOf<String>()
+            if (tile.task1?.isSolved == true) solvedTasks += "task1"
+            if (tile.task2?.isSolved == true) solvedTasks += "task2"
+            if (tile.task3?.isSolved == true) solvedTasks += "task3"
+
+            // Place token
+            if (solvedTasks.isNotEmpty()) {
+                visualsForTile += ImageVisual(
+                    "gameScene/tasks/${solvedTasks.joinToString("") 
+                            + "_${currentPlayer.playerColor.name.lowercase()}.png"}"
+                ).apply {
+                    opacity = 0.9
                 }
             }
-
             playerTileGrid[gx, gy]?.apply {
                 visual = CompoundVisual(visualsForTile)
                 isDisabled = true
             }
         }
 
-        // Update label
+        // Updates
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
         selectedTile = null
         switchTurnButton.isVisible = true
     }
+
 
     override fun refreshAfterSelectionTrackFilled() {
         val game = rootService.currentGame ?: return
