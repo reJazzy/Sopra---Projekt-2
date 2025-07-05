@@ -151,13 +151,13 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             layoutFromCenter = true
         )
 
-        // "chess-like" board
+        // Board
         for (x in 0 until gridSize) {
             for (y in 0 until gridSize) {
-                val fieldColor = if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
+                //val fieldColor = if ((x + y) % 2 == 0) Color("#F5FAFC") else Color("#DCE8F0")
                 playerTileGrid[x, y] = TokenView(
                     width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
-                    visual = ColorVisual(fieldColor)
+                    visual = ColorVisual(Color("#181929"))
                 ).apply {
                     onMouseClicked = {
                         if (selectedTile != null) {
@@ -174,7 +174,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         return CameraPane(
             posX = 895, posY = 146,
             width = PLAYER_TILE_BOARD_SIZE_W, height = PLAYER_TILE_BOARD_SIZE_H,
-            visual = ColorVisual(Color("#181929")),
+            visual = ColorVisual(Color("#A2B3F6")),
             limitBounds = false,
             target = playerTileGrid
         ).apply {
