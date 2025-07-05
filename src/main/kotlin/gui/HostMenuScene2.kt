@@ -105,6 +105,7 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         addComponents(hostMenuSceneTitle, firstGameCheckBox, startWithRandomOrderButton,
             startWithDisplayedOrderButton)
 
+        println("init CALLED on ${this.hashCode()}")
         addHostPlayer()
         updateStartButtonState()
     }
@@ -194,8 +195,10 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
      * choose the player color.
      */
     override fun refreshHostMenuScene() {
+        println("refresh wurde gecallt")
         if(rootService.networkService.connectionState != ConnectionState.WAITING_FOR_GUEST) return
         NovaLunaApplication.showMenuScene(this)
+        println("refreshHostMenuScene CALLED on ${this.hashCode()}")
         // Clean previous player labels/buttons
         joinedPlayerLabels.values.forEach { removeComponents(it) }
         colorButtons.values.forEach { removeComponents(it) }

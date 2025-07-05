@@ -300,6 +300,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * and display all players, that are connected to the given session (before actually starting the game).
      */
     fun updateHostMenuScene() {
+        println("UpdateHost wurde gecallt")
         onAllRefreshables {
             refreshHostMenuScene()
         }

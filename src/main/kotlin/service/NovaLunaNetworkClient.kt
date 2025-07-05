@@ -84,6 +84,7 @@ class NovaLunaNetworkClient(
                 networkService.connectionState == ConnectionState.WAITING_FOR_INIT)
 
         otherPlayers = (otherPlayers ?: emptyList()) + notification.sender
+        println("Player ist gejoined")
         networkService.updateHostMenuScene()
     }
 
