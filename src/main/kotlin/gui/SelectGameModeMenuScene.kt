@@ -90,7 +90,7 @@ class SelectGameModeMenuScene(private val rootService: RootService) : MenuScene(
 
     // Initialise the scene with all its components
     init {
-        background = ImageVisual("background.jpg", width = 1920, height = 1080)
+        background = ImageVisual("background.jpg")
         addComponents(exitApplicationButton, hostButton, howToButton, joinButton, novaLunaTitleName,
             playLocalButton)
     }
