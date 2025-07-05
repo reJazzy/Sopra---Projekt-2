@@ -623,7 +623,22 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             }
         }
 
-        wheelViews.forEach { it.isDisabled = false }
+        // Next three tiles around the moon wheel clickable
+        game.moonWheel.slots.forEachIndexed { idx, tile ->
+            tile?.let { actualTile ->
+                val view = tileViews[actualTile]
+                if (idx in getNextThreeTiles()) {
+                    view.isDisabled = false
+                    view.onMouseClicked = {
+                        lastChosenWheelSlot = idx
+                        rootService.playerActionService.chooseTile(idx)
+                    }
+                } else {
+                    view.isDisabled = true
+                    view.onMouseClicked = {}
+                }
+            }
+        }
 
         // Bot setup
         if (currentPlayer.playerType != PlayerType.LOCAL) {
@@ -751,16 +766,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                     posX = slot.xCoord - width / 2
                     posY = slot.yCoord - height / 2
 
-                    if (idx in getNextThreeTiles()) {
-                        isDisabled = false
-                        onMouseClicked = {
-                            lastChosenWheelSlot = idx
-                            rootService.playerActionService.chooseTile(idx)
-                        }
-                    } else {
-                        isDisabled = true
-                        onMouseClicked = {}
-                    }
+                    // No tile clickable
+                    isDisabled = true
+                    onMouseClicked = {}
                 }
                 addComponents(tv)
                 wheelViews += tv
