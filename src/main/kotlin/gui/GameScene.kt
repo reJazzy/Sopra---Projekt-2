@@ -502,15 +502,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         simulationSpeedFastButton.isVisible = hasBotPlayer
 
         refillButtonVisibility()
-
-        // Bot setup
-        if (currentPlayer.playerType != PlayerType.LOCAL) {
-            val delay = DelayAnimation(simulationSpeed)
-            delay.onFinished = {
-                rootService.botService.doBotTurn(currentPlayer.playerType)
-            }
-            this.playAnimation(delay)
-        }
     }
 
     private fun showPlayerPane(playerIdx: Int){
@@ -775,7 +766,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         wheelViews.forEach { it.isDisabled = true }
 
         // Refill button
-        refillButtonVisibility()
+        refillButton.isVisible = false
     }
 
     override fun refreshAfterTilePlaced(chosenTile: Tile) {

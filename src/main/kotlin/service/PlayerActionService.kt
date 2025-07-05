@@ -154,6 +154,10 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         val game = rootService.currentGame
         checkNotNull(game) {"No game is currently running"}
 
+        selectedTile.task1?.isSolved = false
+        selectedTile.task2?.isSolved = false
+        selectedTile.task3?.isSolved = false
+
         //Some short save
         //val activePlayer = game.players[game.currentPlayer]
 
@@ -199,19 +203,19 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             //For task 1
             if (tile.task1!=null){
                 if (!tile.task1.isSolved){
-                    solveTask(tile.task1, coordinate)
+                    solveTask(tile.task1, coordinate, board, isSimulation)
                 }
             }
             //For task 2
             if (tile.task2!=null){
                 if (!tile.task2.isSolved){
-                    solveTask(tile.task2, coordinate)
+                    solveTask(tile.task2, coordinate, board, isSimulation)
                 }
             }
             //For task 3
             if (tile.task3!=null){
                 if (!tile.task3.isSolved){
-                    solveTask(tile.task3, coordinate)
+                    solveTask(tile.task3, coordinate, board, isSimulation)
                 }
             }
         }
@@ -230,7 +234,8 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  @param task one of the three tasks on a tile
      *  @param solveCoordinate the Coordinate of the tiel to solve
      */
-    private fun solveTask(task: TileTask, solveCoordinate: Coordinate){
+    private fun solveTask(task: TileTask, solveCoordinate: Coordinate, board: MutableMap<Coordinate,
+            Tile> = getCurrentPlayerBoard(), isSimulation: Boolean = false){
 
         // Get current game and check if it is running
         val game = rootService.currentGame
@@ -276,6 +281,15 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         val visitedYellow = mutableSetOf<Coordinate>()
         val visitedCyan = mutableSetOf<Coordinate>()
         val visitedBlue = mutableSetOf<Coordinate>()
+
+        // adding the current tile to the already visited coordinates
+        when (board[solveCoordinate]?.tileColor) {
+            TileColor.RED -> visitedRed.add(solveCoordinate)
+            TileColor.BLUE -> visitedBlue.add(solveCoordinate)
+            TileColor.CYAN -> visitedCyan.add(solveCoordinate)
+            TileColor.YELLOW -> visitedYellow.add(solveCoordinate)
+            null -> {}
+        }
 
         //Counts all adjacent neighbors in one color
         var redCount = 0
@@ -329,7 +343,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             //Set task to solved
             task.isSolved = true
             //Reduce player token by 1
-            game.players[game.currentPlayer].tokens--
+            if(!isSimulation) game.players[game.currentPlayer].tokens--
         }
     }
 
