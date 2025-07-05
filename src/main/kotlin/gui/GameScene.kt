@@ -122,7 +122,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     private val drawPileCount = Label(
         text = "",
         alignment = Alignment.CENTER,
-        font = Font(size = 60, Color(hex = "#FBE870"), family = "Just Me Again Down Here"), // yellow (dark background)
+        font = Font(size = 60, Color(hex = "#000000"), family = "Just Me Again Down Here"),
         posX = MOON_WHEEL_CENTER.xCoord - 70 / 2, posY = MOON_WHEEL_CENTER.yCoord - 130 / 2,
         width = 94.8, height = 94.8,
     ).apply {
