@@ -25,6 +25,15 @@ import tools.aqua.bgw.core.Alignment
  */
 class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1920,height = 1080), Refreshable {
 
+    // Label that displays the currentConnectionState
+    private val displayNetworkState = Label(
+        text = rootService.networkService.connectionState.toString(),
+        posX = 55, posY = 260,
+        width = 618, height = 92,
+        font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
+        visual = ImageVisual("hostMenuScene/connectionState.png")
+    )
+
     // Title of the scene
     private val hostMenuSceneTitle = Label(
         text = "Host Online Game Lobby",
@@ -102,7 +111,7 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
     // Initialise the scene with all its components
     init {
         background = ImageVisual("background.jpg")
-        addComponents(hostMenuSceneTitle, firstGameCheckBox, startWithRandomOrderButton,
+        addComponents(displayNetworkState, hostMenuSceneTitle, firstGameCheckBox, startWithRandomOrderButton,
             startWithDisplayedOrderButton)
 
         println("init CALLED on ${this.hashCode()}")
@@ -212,6 +221,10 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         addHostPlayer()
         addConnectedPlayers(rootService.networkService.client?.otherPlayers)
         updateStartButtonState()
+    }
+
+    override fun refreshConnectionState(state: ConnectionState) {
+        displayNetworkState.text = state.toString()
     }
 
     /**
