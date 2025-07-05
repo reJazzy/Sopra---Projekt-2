@@ -209,8 +209,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
     // This button is used to refill the slots around the moon wheel
     private val refillButton = Button(
-        posX = 248, posY = 958,
-        width = 104, height = 67,
+        posX = 30, posY = 889,
+        width = 192, height = 67,
         visual = ImageVisual("gameScene/refillButton.png")
     ).apply {
         onMouseClicked = {
