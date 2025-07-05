@@ -738,7 +738,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         wheelViews.forEach { it.isDisabled = true }
 
         // Refill button
-        refillButtonVisibility()
+        refillButton.isVisible = false
     }
 
     override fun refreshAfterTilePlaced(chosenTile: Tile) {
@@ -765,7 +765,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Show switch turn button
         switchTurnButton.isVisible = true
-
     }
 
     override fun refreshAfterSelectionTrackFilled() {
