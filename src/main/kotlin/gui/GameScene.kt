@@ -28,7 +28,8 @@ import tools.aqua.bgw.visual.ImageVisual
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
-
+import tools.aqua.bgw.visual.CompoundVisual
+import tools.aqua.bgw.visual.SingleLayerVisual
 
 // Constant values used
 const val PLAYER_TILE_BOARD_SIZE_W = 981.0
@@ -43,9 +44,16 @@ private val opponentButtonPositions = listOf(
     Coordinate(xCoord = 1242, yCoord = 930),
     Coordinate(xCoord = 1589, yCoord = 930)
 )
+const val DRAW_PILE_SIZE = 94.8
 const val SLOW_SIMULATION_SPEED = 5000
 const val NORMAL_SIMULATION_SPEED = 1000
 const val FAST_SIMULATION_SPEED = 500
+
+const val TWO_PLAYER_BOARD = 34
+const val THREE_PLAYER_BOARD = 23
+const val FOUR_PLAYER_BOARD = 17
+const val OPACITY = 0.9
+const val NO_COLUMNS = 10
 
 /**
  * [BoardGameScene] which is the central scene of the NovaLunaGame. It displays the moon wheel, draw stack as well as
@@ -71,7 +79,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     )
 
     private var lastChosenWheelSlot = -1
-    private var selectedTile: Tile?  = null
+    private var selectedTile: Tile? = null
 
     //Save states of the wheel
     private val wheelViews = mutableListOf<TokenView>()
@@ -94,35 +102,37 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     // Moon Wheel slots
     private val moonWheelSlots: List<Coordinate> = List(size = 12) { i ->
         val moonWheelAngle = Math.toRadians(i * 30.0 - 90.0)
+        val r = MOON_WHEEL_RADIUS + 10
         Coordinate(
-            xCoord = (MOON_WHEEL_CENTER.xCoord + MOON_WHEEL_RADIUS * cos(x = moonWheelAngle)).toInt(),
-            yCoord = (MOON_WHEEL_CENTER.yCoord + MOON_WHEEL_RADIUS * sin(x = moonWheelAngle)).toInt()
+            xCoord = (MOON_WHEEL_CENTER.xCoord + r * cos(x = moonWheelAngle)).toInt(),
+            yCoord = (MOON_WHEEL_CENTER.yCoord + r * sin(x = moonWheelAngle)).toInt()
         )
     }
 
     // Moon face slots
-    private val moonFaceSlots: List<Coordinate> = List(24) { i ->
+    private val moonFaceSlots: List<Coordinate> = List(size = 24) { i ->
         // each step is 360/24 = 15°
         val angle = Math.toRadians(i * 15.0 - 90.0)
-        // pull in from the big tile ring by, say, 100px
-        val r = MOON_WHEEL_RADIUS - 100
+        // pull in from the big tile ring by, say, 120px
+        val r = MOON_WHEEL_RADIUS - 107
         Coordinate(
             xCoord = (MOON_WHEEL_CENTER.xCoord + r * cos(angle)).toInt(),
             yCoord = (MOON_WHEEL_CENTER.yCoord + r * sin(angle)).toInt()
         )
     }
 
+
     // Draw pile and count
     private val drawPile = Button(
-        posX = MOON_WHEEL_CENTER.xCoord - 70 / 2, posY = MOON_WHEEL_CENTER.yCoord - 130 / 2,
+        posX = MOON_WHEEL_CENTER.xCoord - DRAW_PILE_SIZE/2, posY = MOON_WHEEL_CENTER.yCoord - DRAW_PILE_SIZE/2,
         width = 94.8, height = 94.8,
         visual = ImageVisual("tiles/tile_back.png")
     )
     private val drawPileCount = Label(
         text = "",
         alignment = Alignment.CENTER,
-        font = Font(size = 60, Color(hex = "#FBE870"), family = "Just Me Again Down Here"), // yellow (dark background)
-        posX = MOON_WHEEL_CENTER.xCoord - 70 / 2, posY = MOON_WHEEL_CENTER.yCoord - 130 / 2,
+        font = Font(size = 60, Color(hex = "#000000"), family = "Just Me Again Down Here"),
+        posX = MOON_WHEEL_CENTER.xCoord - DRAW_PILE_SIZE/2, posY = MOON_WHEEL_CENTER.yCoord - DRAW_PILE_SIZE/2,
         width = 94.8, height = 94.8,
     ).apply {
         onMouseClicked = {
@@ -131,39 +141,36 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     // Current player tile board
-    private lateinit var playerTileGrid: GridPane<TokenView>
-    private lateinit var playerTileBoard: CameraPane<GridPane<TokenView>>
+    private var playerTileGrid: GridPane<TokenView>
+    private var playerTileBoard: CameraPane<GridPane<TokenView>>
 
     private fun initPlayerTileBoard(noOfPlayers: Int): CameraPane<GridPane<TokenView>> {
         val gridSize = when (noOfPlayers) {
-            2 -> 34
-            3 -> 23
-            4 -> 17
+            2 -> TWO_PLAYER_BOARD
+            3 -> THREE_PLAYER_BOARD
+            4 -> FOUR_PLAYER_BOARD
             else -> error("Only 2–4 players supported, but was $noOfPlayers")
         }
 
         // Grid
-        playerTileGrid = GridPane<TokenView>(
+        playerTileGrid = GridPane(
             posX = 0, posY = 0,
             columns = gridSize, rows = gridSize,
             spacing = 2.0,
             layoutFromCenter = true
         )
 
-        // "chess-like" board
+        // Board
         for (x in 0 until gridSize) {
             for (y in 0 until gridSize) {
-                val fieldColor = if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
                 playerTileGrid[x, y] = TokenView(
                     width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
-                    visual = ColorVisual(fieldColor)
+                    visual = ColorVisual(Color("#181929"))
                 ).apply {
                     onMouseClicked = {
-                        if(selectedTile != null) {
+                        if (selectedTile != null) {
                             val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
                             rootService.playerActionService.placeTile(coord, selectedTile!!)
-
-                            // Reset
                             selectedTile = null
                         }
                     }
@@ -175,7 +182,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         return CameraPane(
             posX = 895, posY = 146,
             width = PLAYER_TILE_BOARD_SIZE_W, height = PLAYER_TILE_BOARD_SIZE_H,
-            visual = ColorVisual(Color("#181929")),
+            visual = ColorVisual(Color("#A2B3F6")),
             limitBounds = false,
             target = playerTileGrid
         ).apply {
@@ -185,7 +192,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         }
     }
 
-    // Current player's name and remaining number of tiles
+    // Current player's name and remaining number of tokens
     private val currentPlayerLabel = Label(
         text = "",
         posX = 895, posY = 31,
@@ -210,8 +217,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
     // This button is used to refill the slots around the moon wheel
     private val refillButton = Button(
-        posX = 248, posY = 958,
-        width = 104, height = 67,
+        posX = 30, posY = 889,
+        width = 192, height = 67,
         visual = ImageVisual("gameScene/refillButton.png")
     ).apply {
         onMouseClicked = {
@@ -305,14 +312,13 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         isVisible = false
     }
 
+    // Overlay with opponents tiles / draw pile
     private val overlayComponents = mutableListOf<ComponentView>()
-
     private fun hidePane() {
         if (overlayComponents.isEmpty()) return
         removeComponents(*overlayComponents.toTypedArray())
         overlayComponents.clear()
     }
-
     private fun showDrawPilePane() {
         if (overlayComponents.isNotEmpty()) return
         val game = rootService.currentGame ?: return
@@ -324,10 +330,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         )
         overlayComponents.add(paneBackground)
 
-        val columns = 10
-        val rows = ceil(game.drawPile.size / columns.toDouble()).toInt().coerceAtLeast(1)
+        val rows = ceil(game.drawPile.size / NO_COLUMNS.toDouble()).toInt().coerceAtLeast(1)
         val grids = GridPane<TokenView>(
-            posX = 200.0, posY = 100.0, columns = columns, rows = rows, spacing = 8.0,
+            posX = 200.0, posY = 100.0, columns = NO_COLUMNS, rows = rows, spacing = 8.0,
             layoutFromCenter = false
         ).apply {
             width = 1520.0
@@ -343,10 +348,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             ).apply {
                 isDisabled = true
             }
-            grids[idx % columns, idx / columns] = tokenView
+            grids[idx % NO_COLUMNS, idx / NO_COLUMNS] = tokenView
         }
-
-
         val closeButtonOverlay = Button(
             posX = width - 70.0, posY = 20.0, width = 50, height = 50,
             visual = ImageVisual("gameScene/closeButton.png"),
@@ -354,8 +357,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         overlayComponents.add(closeButtonOverlay)
 
         addComponents(*overlayComponents.toTypedArray())
-
     }
+
     // Initialise the scene with all its components
     init {
         background = ImageVisual("background_transparent.jpg")
@@ -374,7 +377,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         addComponents(
             refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
             simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel,
-            switchTurnButton, drawPile, drawPileCount, moonWheelView, promptLabel
+            switchTurnButton, moonWheelView, drawPile, drawPileCount, promptLabel
         )
 
         refreshAfterGameStart()
@@ -385,8 +388,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Get information about current game and players
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
-        val opponents = game.players.filter { it != currentPlayer }
-
 
         // Reset all selections and clear collections
         selectedTile = null
@@ -410,59 +411,37 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
 
         // Opponent buttons
-        opponentButtons.forEach { (btn, lbl) -> removeComponents(btn, lbl) }
-        opponentButtons.clear()
-        opponents.forEachIndexed { index, opponent ->
-            if(index < opponentButtonPositions.size) {
-                val pos = opponentButtonPositions[index]
-                val button = Button(
-                    posX = pos.xCoord, posY = pos.yCoord,
-                    width = 287, height = 114,
-                    visual = ImageVisual("gameScene/opponentBox.png")
-                )
-                val label = Label(
-                    text = opponent.name,
-                    posX = pos.xCoord, posY = pos.yCoord,
-                    width = 287, height = 114,
-                    font = Font(size = 40, color = Color("#FFFFFF"), family = "Just Me Again Down Here"),
-                    alignment = Alignment.CENTER
-                ).apply {
-                    onMouseClicked = {
-                        val actualIdx = game.players.indexOf(opponent)
-                        showPlayerPane(actualIdx)
-                    }
-                }
-
-                addComponents(button, label)
-                opponentButtons.add(button to label)
-            }
-        }
+        updateOpponentButtons(game.players.filter { it != currentPlayer })
 
         // Create tile objects once (-> bidirectional map with tile views)
-        val allTiles = buildSet {
-            addAll(game.drawPile.filterNotNull())
-            addAll(game.moonWheel.slots.filterNotNull())
-        }
+        val allTiles = buildSet { addAll(game.drawPile)
+            addAll(game.moonWheel.slots.filterNotNull()) }
         for(tile in allTiles) {
             tileViews[tile] = TokenView(
-                posX = 0.0, posY = 0.0,
-                width = TILE_SIZE, height = TILE_SIZE,
+                posX = 0.0, posY = 0.0, width = TILE_SIZE, height = TILE_SIZE,
                 visual = ImageVisual(path = "tiles/%02d.png".format(tile.id))
             )
         }
 
         // Place 12 tiles around the moon wheel
         game.moonWheel.slots.forEachIndexed { index, tile ->
-            if (tile != null) {
+            tile?.let { actualTile ->
                 val slot = moonWheelSlots[index]
-                val tv   = tileViews[tile].apply {
-                    posX = slot.xCoord - width/2
-                    posY = slot.yCoord - height/2
-                    // Make every tile "clickable"
-                    onMouseClicked = {
-                        lastChosenWheelSlot = index
-                        selectedTile        = tile
-                        rootService.playerActionService.chooseTile(index)
+                val tv = tileViews[actualTile].apply {
+                    posX = slot.xCoord - width / 2
+                    posY = slot.yCoord - height / 2
+
+                    // Only next three clickable
+                    if (index in getNextThreeTiles()) {
+                        isDisabled = false
+                        onMouseClicked = {
+                            lastChosenWheelSlot = index
+                            selectedTile = actualTile
+                            rootService.playerActionService.chooseTile(index)
+                        }
+                    } else {
+                        isDisabled = true
+                        onMouseClicked = {}
                     }
                 }
                 addComponents(tv)
@@ -479,32 +458,26 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Place player tokens
         val base = moonFaceSlots[meeplePos * 2]
         val tokenVis = game.players.mapIndexed { index, player ->
-            val vis = tokenVisuals[player.playerColor]!!
             TokenView(
-                posX   = base.xCoord - TOKEN_SIZE/2 + index * 3.0,
-                posY   = base.yCoord - TOKEN_SIZE/2 + index * 3.0,
-                width  = TOKEN_SIZE, height = TOKEN_SIZE,
-                visual = vis
-            ).apply { isDisabled = true }
-                .also { playerTokenSlots += meeplePos }
+                posX = base.xCoord - TOKEN_SIZE/2 + index * 3.0, posY = base.yCoord - TOKEN_SIZE/2 + index * 3.0,
+                width = TOKEN_SIZE, height = TOKEN_SIZE,
+                visual = tokenVisuals[player.playerColor]!!
+            ).apply { isDisabled = true }.also { playerTokenSlots += meeplePos }
         }
         tokenVis.asReversed().forEach { addComponents(it) }
         playerTokenViews += tokenVis
 
-        // Visibility of buttons (top right corner) depending on game mode
+        // Visibility of buttons (top right) depending on game mode / player types
         val isNetworkGame = rootService.currentGame?.players?.any { it.playerType == PlayerType.NETWORK } == true
-        undoButton.isVisible = !isNetworkGame
-        redoButton.isVisible = !isNetworkGame
-        saveGameButton.isVisible = !isNetworkGame
-        switchTurnButton.isVisible = false // visible after placeTile!
+        listOf(undoButton, redoButton, saveGameButton).forEach { it.isVisible = !isNetworkGame }
 
-        // Show simulation speed buttons only if at least one player is a bot
-        val hasBotPlayer = game.players.any { it.playerType != PlayerType.LOCAL }
-        simulationSpeedSlowButton.isVisible = hasBotPlayer
-        simulationSpeedNormalButton.isVisible = hasBotPlayer
-        simulationSpeedFastButton.isVisible = hasBotPlayer
+        val hasBot = game.players.any { it.playerType != PlayerType.LOCAL }
+        listOf(simulationSpeedSlowButton, simulationSpeedNormalButton, simulationSpeedFastButton)
+            .forEach { it.isVisible = hasBot }
 
+        // Other buttons (bottom left)
         refillButtonVisibility()
+        switchTurnButton.isVisible = false
     }
 
     private fun showPlayerPane(playerIdx: Int){
@@ -519,17 +492,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         overlayComponents.add(backgroundPlayerPane)
 
         val boardName = Label(
-            text = "${opponent.name}'s Board",
-            posX = width/2 - 200, posY = 40.0, width = 400.0, height = 50.0,
+            text = "${opponent.name}'s Board", posX = width/2 - 200, posY = 40.0, width = 400.0, height = 50.0,
             alignment = Alignment.CENTER, font = Font(size = 32, Color.WHITE, "Just  Me Again Down Here")
         )
         overlayComponents.add(boardName)
 
         // build a grid the same size as your main playerTileGrid
-        val gridSize = playerTileGrid.columns
         val boardGrids = GridPane<TokenView>(
             posX = width/2 - PLAYER_TILE_BOARD_SIZE_W/2, posY = 120.0,
-            columns = gridSize, rows = gridSize, spacing = 2.0, layoutFromCenter = false
+            columns = playerTileGrid.columns, rows = playerTileGrid.columns, spacing = 2.0, layoutFromCenter = false
         ).apply {
             width = PLAYER_TILE_BOARD_SIZE_W
             height = PLAYER_TILE_BOARD_SIZE_H
@@ -537,19 +508,18 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         overlayComponents.add(boardGrids)
 
         // center-offset = half of the grid
-        val center = gridSize / 2
+        val center = playerTileGrid.columns / 2
         for ((coord, tile) in opponent.playerTileBoard) {
-            // translate from your stored (–center..+center) coords into 0..gridSize-1
+            // translate from your stored (–center...+center) coords into 0...gridSize-1
             val gridPosX = coord.xCoord.toInt() + center
             val gridPosY = coord.yCoord.toInt() + center
-            if (gridPosX in 0 until gridSize && gridPosY in 0 until gridSize) {
+            if (gridPosX in 0 until playerTileGrid.columns && gridPosY in 0 until playerTileGrid.columns) {
                 val tokVis = TokenView(0.0, 0.0, TILE_SIZE, TILE_SIZE,
                     ImageVisual("tiles/%02d.png".format(tile.id))
                 ).apply { isDisabled = true }
                 boardGrids[gridPosX, gridPosY] = tokVis
             }
         }
-
 
         val closeButton = Button(
             posX = width - 70.0, posY = 20.0, width = 50.0, height = 50.0,
@@ -563,7 +533,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     private fun refillButtonVisibility(){
         val game = rootService.currentGame ?: return
         val countTiles = game.moonWheel.slots.count{it != null}
-        refillButton.isVisible = countTiles in 1..2 && game.drawPile.isNotEmpty()
+
+        refillButton.isVisible = countTiles in 1..2 && game.drawPile.isNotEmpty() &&
+                game.players[game.currentPlayer].playerType == PlayerType.LOCAL
     }
 
     override fun refreshAfterRedo() {
@@ -592,37 +564,24 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         refreshPlayerTileBoard(currentPlayer)
 
         // Update opponent buttons
-        opponentButtons.forEach { (btn, label) ->
-            removeComponents(btn, label)
-        }
-        opponentButtons.clear()
-        opponents.forEachIndexed { index, opponent ->
-            if (index < opponentButtonPositions.size) {
-                val pos = opponentButtonPositions[index]
-                val button = Button(
-                    posX = pos.xCoord, posY = pos.yCoord,
-                    width = 287, height = 114,
-                    visual = ImageVisual("gameScene/opponentBox.png")
-                )
-                val label = Label(
-                    text = opponent.name,
-                    posX = pos.xCoord, posY = pos.yCoord,
-                    width = 287, height = 114,
-                    font = Font(size = 40, color = Color("#FFFFFF"), family = "Just Me Again Down Here"),
-                    alignment = Alignment.CENTER
-                ).apply {
-                    onMouseClicked = {
-                        val actualIdx = game.players.indexOf(opponent)
-                        showPlayerPane(actualIdx)
-                    }
-                }
+        updateOpponentButtons(opponents)
 
-                addComponents(button, label)
-                opponentButtons += (button to label)
+        // Next three tiles around the moon wheel clickable
+        game.moonWheel.slots.forEachIndexed { idx, tile ->
+            tile?.let { actualTile ->
+                val view = tileViews[actualTile]
+                if (idx in getNextThreeTiles()) {
+                    view.isDisabled = false
+                    view.onMouseClicked = {
+                        lastChosenWheelSlot = idx
+                        rootService.playerActionService.chooseTile(idx)
+                    }
+                } else {
+                    view.isDisabled = true
+                    view.onMouseClicked = {}
+                }
             }
         }
-
-        wheelViews.forEach { it.isDisabled = false }
 
         // Bot setup
         if (currentPlayer.playerType != PlayerType.LOCAL) {
@@ -637,40 +596,26 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     private fun refreshPlayerTileBoard(currentPlayer: Player) {
-        val gridSize = playerTileGrid.columns
-        val center = gridSize / 2
-
         // Reset all fields
-        for (x in 0 until gridSize) {
-            for (y in 0 until gridSize) {
-                val fieldColor = if ((x + y) % 2 == 0) Color("#ECEFF1") else Color("#CFD8DC")
-                playerTileGrid[x, y]?.visual = ColorVisual(fieldColor)
+        for (x in 0 until playerTileGrid.columns) {
+            for (y in 0 until playerTileGrid.columns) {
+                playerTileGrid[x, y]?.visual = ColorVisual(Color("#181929"))
                 playerTileGrid[x, y]?.isDisabled = false
             }
         }
 
-        // Fill in player tiles
-        for ((coord, tile) in currentPlayer.playerTileBoard) {
-            val gridX = coord.xCoord + center
-            val gridY = coord.yCoord + center
-
-            if (gridX.toInt() in 0 until gridSize && gridY.toInt() in 0 until gridSize) {
-                playerTileGrid[gridX.toInt(), gridY.toInt()]?.visual = tileViews[tile].visual
-                playerTileGrid[gridX.toInt(), gridY.toInt()]?.isDisabled = true
-            }
-        }
+        // Fill in player tiles (with solved tasks)
+        updatePlayerTileBoardGrid(currentPlayer)
     }
 
     override fun refreshAfterTileChosen(chosenTile: Tile) {
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
 
-        // 1) Move the meeple graphic to the slot we just clicked
         // 1) Always move the meeple to wherever the service put it
         val meeplePos = game.moonWheel.meeplePosition
         meepleView.posX = moonWheelSlots[meeplePos].xCoord - meepleView.width  / 2
         meepleView.posY = moonWheelSlots[meeplePos].yCoord - meepleView.height / 2
-
         run {
             val activePlayerIndex = game.currentPlayer
             val tileCost = chosenTile.cost
@@ -691,9 +636,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // 2) For first tile: place directly
         if(currentPlayer.playerTileBoard.isEmpty()){
-            rootService.playerActionService.placeTile(
-                Coordinate(0,0),
-                chosenTile)
+            rootService.playerActionService.placeTile(Coordinate(0,0), chosenTile)
         } else{
             // we’re in the “place a non-first tile” case
             selectedTile = chosenTile
@@ -713,10 +656,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
             for (x in 0 until playerTileGrid.columns) {
                 for (y in 0 until playerTileGrid.rows) {
-                    val coord = Coordinate(
-                        x - playerTileGrid.columns / 2,
-                        y - playerTileGrid.rows    / 2
-                    )
+                    val coord = Coordinate(x - playerTileGrid.columns / 2,y - playerTileGrid.rows / 2)
                     // enable exactly those cells which are not already occupied by *this* player,
                     // but *are* one of our `candidates`
                     playerTileGrid[x, y]?.isDisabled = !(coord !in placed && coord in candidates)
@@ -730,17 +670,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         wheelViews.clear()
 
         game.moonWheel.slots.forEachIndexed { idx, tile ->
-            tile?.let {
+            tile?.let { actualTile ->
                 val slot = moonWheelSlots[idx]
-                val tv = tileViews[it].apply {
-                    // re-position
-                    posX = slot.xCoord - width  / 2
+                val tv = tileViews[actualTile].apply {
+                    posX = slot.xCoord - width / 2
                     posY = slot.yCoord - height / 2
-                    // wire up clicks for choosing again later
-                    onMouseClicked = {
-                        lastChosenWheelSlot = idx
-                        rootService.playerActionService.chooseTile(idx)
-                    }
+
+                    // No tile clickable
+                    isDisabled = true
+                    onMouseClicked = {}
                 }
                 addComponents(tv)
                 wheelViews += tv
@@ -749,35 +687,21 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // 5) Re-add the meeple **after** the tiles so it stays on top
         addComponents(meepleView)
-        wheelViews.forEach { it.isDisabled = true }
 
         // Refill button
         refillButton.isVisible = false
     }
 
     override fun refreshAfterTilePlaced(chosenTile: Tile) {
-        // Get current game and player
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
 
-        // Coordinate (from previously chosenTile)
-        val placedCoordinate = currentPlayer.playerTileBoard.entries.find { it.value == chosenTile }?.key ?: return
+        // Update all tiles (in case older ones got solved)
+        updatePlayerTileBoardGrid(currentPlayer)
 
-        // Placement in grid
-        val gridSize = playerTileGrid.columns
-        val gridX = placedCoordinate.xCoord + gridSize / 2
-        val gridY = placedCoordinate.yCoord + gridSize / 2
-
-        playerTileGrid[gridX.toInt(), gridY.toInt()]?.apply {
-            visual     = tileViews[chosenTile].visual
-            isDisabled = true
-        }
-
-        // Update label
+        // Updates
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
         selectedTile = null
-
-        // Show switch turn button
         switchTurnButton.isVisible = true
     }
 
@@ -790,22 +714,32 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         removeComponents(*wheelViews.toTypedArray())
         wheelViews.clear()
 
-        game.moonWheel.slots.forEachIndexed{index, tile ->
+        game.moonWheel.slots.forEachIndexed { index, tile ->
             tile?.let { t ->
-                val tileViews = tileViews[t]
-                val tileSlots = moonWheelSlots[index]
-                tileViews.posX = tileSlots.xCoord - tileViews.width/2
-                tileViews.posY = tileSlots.yCoord - tileViews.height/2
-                tileViews.isDisabled = false
-                tileViews.onMouseClicked = {_ ->
-                    lastChosenWheelSlot = index
-                    selectedTile        = t
-                    rootService.playerActionService.chooseTile(index)
+                val tv = tileViews[t]
+                val slot = moonWheelSlots[index]
+                tv.posX = slot.xCoord - tv.width / 2
+                tv.posY = slot.yCoord - tv.height / 2
+
+                // Only next three clickable
+                if (index in getNextThreeTiles()) {
+                    tv.isDisabled = false
+                    tv.onMouseClicked = {
+                        lastChosenWheelSlot = index
+                        selectedTile        = t
+                        rootService.playerActionService.chooseTile(index)
+                    }
+                } else {
+                    tv.isDisabled = true
+                    tv.onMouseClicked = {}
                 }
-                addComponents(tileViews)
-                wheelViews += tileViews
+
+                addComponents(tv)
+                wheelViews += tv
             }
         }
+
+        // Refill button
         refillButtonVisibility()
     }
 
@@ -822,6 +756,95 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             promptLabel.isVisible = false
         }
         playAnimation(showLabel)
+    }
+
+    /**
+     * Function to get the next three tiles (starting from the moon figure position).
+     */
+    private fun getNextThreeTiles(): Set<Int> {
+        val game = rootService.currentGame ?: return emptySet()
+        val nextIndices = mutableSetOf<Int>()
+
+        var currentIndex = game.moonWheel.meeplePosition
+        var count = 0
+        while (count < 3) {
+            currentIndex = (currentIndex + 1) % game.moonWheel.slots.size
+            if (game.moonWheel.slots[currentIndex] != null) {
+                nextIndices.add(currentIndex)
+                count++
+            }
+        }
+        return nextIndices
+    }
+
+    private fun updateOpponentButtons(opponents: List<Player>) {
+        val game = rootService.currentGame ?: return
+
+        // Remove previous buttons
+        opponentButtons.forEach { (btn, lbl) -> removeComponents(btn, lbl) }
+        opponentButtons.clear()
+
+        // Create new ones
+        opponents.forEachIndexed { index, opponent ->
+            if (index < opponentButtonPositions.size) {
+                val pos = opponentButtonPositions[index]
+
+                val button = Button(
+                    posX = pos.xCoord, posY = pos.yCoord,
+                    width = 287, height = 114,
+                    visual = ImageVisual("gameScene/opponentBox.png")
+                )
+
+                val label = Label(
+                    text = opponent.name,
+                    posX = pos.xCoord, posY = pos.yCoord,
+                    width = 287, height = 114,
+                    font = Font(size = 40, color = Color("#FFFFFF"), family = "Just Me Again Down Here"),
+                    alignment = Alignment.CENTER
+                ).apply {
+                    onMouseClicked = {
+                        val actualIdx = game.players.indexOf(opponent)
+                        showPlayerPane(actualIdx)
+                    }
+                }
+
+                addComponents(button, label)
+                opponentButtons += (button to label)
+            }
+        }
+    }
+
+    private fun updatePlayerTileBoardGrid(player: Player) {
+        for ((coord, tile) in player.playerTileBoard) {
+            val gridX = coord.xCoord + playerTileGrid.columns / 2
+            val gridY = coord.yCoord + playerTileGrid.columns / 2
+
+            if (gridX.toInt() !in 0 until playerTileGrid.columns ||
+                gridY.toInt() !in 0 until playerTileGrid.columns) continue
+
+            val visuals = mutableListOf<SingleLayerVisual>()
+            visuals += ImageVisual("tiles/%02d.png".format(tile.id))
+
+            // Check which tasks are solved
+            val solvedTasks = mutableListOf<String>()
+            if (tile.task1?.isSolved == true) solvedTasks += "task1"
+            if (tile.task2?.isSolved == true) solvedTasks += "task2"
+            if (tile.task3?.isSolved == true) solvedTasks += "task3"
+
+            // Token overlay bei gelösten Aufgaben
+            if (solvedTasks.isNotEmpty()) {
+                visuals += ImageVisual(
+                    "gameScene/tasks/${solvedTasks.joinToString("")}_${player.playerColor.name.lowercase()}.png"
+                ).apply {
+                    opacity = OPACITY
+                }
+            }
+
+            playerTileGrid[gridX.toInt(), gridY.toInt()]?.apply {
+                visual = CompoundVisual(visuals)
+                isDisabled = true
+            }
+        }
     }
 
 }
