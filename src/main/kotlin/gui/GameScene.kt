@@ -533,7 +533,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     private fun refillButtonVisibility(){
         val game = rootService.currentGame ?: return
         val countTiles = game.moonWheel.slots.count{it != null}
-        refillButton.isVisible = countTiles in 1..2 && game.drawPile.isNotEmpty()
+
+        refillButton.isVisible = countTiles in 1..2 && game.drawPile.isNotEmpty() &&
+                game.players[game.currentPlayer].playerType == PlayerType.LOCAL
     }
 
     override fun refreshAfterRedo() {
