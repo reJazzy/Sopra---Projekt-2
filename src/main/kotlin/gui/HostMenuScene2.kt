@@ -24,15 +24,27 @@ import tools.aqua.bgw.visual.ColorVisual
  *
  * @param rootService The [RootService] that manages the game state.
  */
-class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1920,height = 1080), Refreshable {
+class HostMenuScene2(private val rootService: RootService, private val sessionID: String) : MenuScene(width = 1920,
+    height = 1080), Refreshable {
 
     // Label that displays the currentConnectionState
     private val displayNetworkState = Label(
         text = "",
-        posX = 55, posY = 260,
-        width = 618, height = 92,
+        posX = 55, posY = 94,
+        width = 610, height = 83.2,
         font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
-        visual = ImageVisual("hostMenuScene/connectionState.png")
+        visual = ImageVisual("hostMenuScene/connectionState.png"),
+        alignment = Alignment.CENTER
+    )
+
+    // Label that displays the current session id
+    private val displaySessionID = Label(
+        text = "ID: ${sessionID}",
+        posX = 1259, posY = 94,
+        width = 610, height = 83.2,
+        font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
+        visual = ImageVisual("hostMenuScene/connectionState.png"),
+        alignment = Alignment.CENTER
     )
 
     // Error label (for start buttons)
@@ -123,7 +135,7 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
     init {
         background = ImageVisual("background.jpg")
         addComponents(displayNetworkState, hostMenuSceneTitle, firstGameCheckBox, startWithRandomOrderButton,
-            startWithDisplayedOrderButton, errorLabel)
+            startWithDisplayedOrderButton, errorLabel, displaySessionID)
 
         addHostPlayer()
         updateStartButtonState()
@@ -239,6 +251,10 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
 
     override fun refreshConnectionState(state: ConnectionState) {
         displayNetworkState.text = state.toString().trim()
+
+        if (state == ConnectionState.WAITING_FOR_GUEST) {
+            displaySessionID.text = "ID: ${rootService.networkService.client?.sessionID ?: ""}"
+        }
     }
 
     /**

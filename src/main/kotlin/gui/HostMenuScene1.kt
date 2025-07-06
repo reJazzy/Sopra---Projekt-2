@@ -96,7 +96,7 @@ class HostMenuScene1(private val rootService: RootService) : MenuScene(width = 1
                 val selectedPlayerType = playerModes[selectedPlayerModeIndex]
                 rootService.networkService.client?.playerType = selectedPlayerType
                 // Switch to HostMenuScene2
-                NovaLunaApplication.showMenuScene(HostMenuScene2(rootService))
+                NovaLunaApplication.showMenuScene(HostMenuScene2(rootService, setSessionID.text.trim()))
             } else {
                 println("Session ID and name must not be empty.")
             }
