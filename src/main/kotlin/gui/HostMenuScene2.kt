@@ -251,10 +251,6 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
 
     override fun refreshConnectionState(state: ConnectionState) {
         displayNetworkState.text = state.toString().trim()
-
-        if (state == ConnectionState.WAITING_FOR_GUEST) {
-            displaySessionID.text = "ID: ${rootService.networkService.client?.sessionID ?: ""}"
-        }
     }
 
     /**
