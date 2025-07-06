@@ -730,10 +730,17 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Updates
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
         selectedTile = null
-        switchTurnButton.isVisible = true
 
         // Disable elements for network games
         updateInteractionState()
+
+        // Switch turn button (local game: always after tile placed; network game: only for current player)
+        if(game.players[game.currentPlayer].name == rootService.networkService.client?.playerName) {
+            switchTurnButton.isVisible = true
+        }
+        val isNetworkGame = rootService.networkService.client != null
+        val isMyTurn = currentPlayer.name == rootService.networkService.client?.playerName
+        switchTurnButton.isVisible = !isNetworkGame || isMyTurn
     }
 
     override fun refreshAfterSelectionTrackFilled() {
@@ -898,7 +905,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         simulationSpeedSlowButton.isDisabled = !isMyTurn || overlayActive
         simulationSpeedNormalButton.isDisabled = !isMyTurn || overlayActive
         simulationSpeedFastButton.isDisabled = !isMyTurn || overlayActive
-        switchTurnButton.isVisible = isMyTurn
+        // switchTurnButton.isVisible = isMyTurn
         refillButton.isDisabled = !isMyTurn || overlayActive
         opponentButtons.forEach { (button, label) ->
             button.isDisabled = !isMyTurn || overlayActive
