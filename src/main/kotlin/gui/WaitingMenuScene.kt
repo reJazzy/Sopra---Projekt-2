@@ -20,7 +20,7 @@ class WaitingMenuScene(private val rootService: RootService) : MenuScene(width =
 
     // Label that displays the currentConnectionState
     private val displayNetworkState = Label(
-        text = rootService.networkService.connectionState.toString(),
+        text = "",
         posX = 55, posY = 60,
         width = 618, height = 92,
         font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),

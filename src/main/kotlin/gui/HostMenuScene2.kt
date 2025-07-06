@@ -27,7 +27,7 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
 
     // Label that displays the currentConnectionState
     private val displayNetworkState = Label(
-        text = rootService.networkService.connectionState.toString(),
+        text = "",
         posX = 55, posY = 260,
         width = 618, height = 92,
         font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
@@ -114,7 +114,6 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         addComponents(displayNetworkState, hostMenuSceneTitle, firstGameCheckBox, startWithRandomOrderButton,
             startWithDisplayedOrderButton)
 
-        println("init CALLED on ${this.hashCode()}")
         addHostPlayer()
         updateStartButtonState()
     }
@@ -224,7 +223,7 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
     }
 
     override fun refreshConnectionState(state: ConnectionState) {
-        displayNetworkState.text = state.toString()
+        displayNetworkState.text = state.toString().trim()
     }
 
     /**
