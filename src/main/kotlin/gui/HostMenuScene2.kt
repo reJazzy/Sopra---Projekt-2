@@ -17,6 +17,8 @@ import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.visual.ColorVisual
 
+const val BUTTON_OFFSET = 288
+
 /**
  * [MenuScene] that allows the host to set up the game. The scene includes buttons to return to the main menu and start
  * the game with the displayed or random order. The host can enter a session id and his/her name as well as choose
@@ -39,7 +41,7 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
 
     // Label that displays the current session id
     private val displaySessionID = Label(
-        text = "ID: ${sessionID}",
+        text = "Session ID: $sessionID",
         posX = 1259, posY = 94,
         width = 610, height = 83.2,
         font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
@@ -147,37 +149,7 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
      */
     private fun addHostPlayer() {
         val hostName = rootService.networkService.client?.playerName ?: "Host"
-
-        joinedPlayers.add(hostName)
-        playerColors[hostName] = PlayerColor.WHITE
-        colorIndices[hostName] = 0
-
-        val index = joinedPlayers.size - 1
-        val posY = 288 + index * 114
-
-        val nameLabel = Label(
-            text = hostName,
-            posX = 787, posY = posY,
-            width = 346, height = 114,
-            font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
-            visual = ImageVisual("hostMenuScene/blankBox.png")
-        )
-
-        val colorButton = Button(
-            posX = 1158, posY = posY + 32,
-            width = 70, height = 70,
-            visual = ImageVisual(colorImages[PlayerColor.WHITE]!!)
-        ).apply {
-            onMouseClicked = {
-                cycleColor(hostName)
-                updateStartButtonState()
-            }
-        }
-
-        joinedPlayerLabels[hostName] = nameLabel
-        colorButtons[hostName] = colorButton
-
-        addComponents(nameLabel, colorButton)
+        addPlayer(hostName)
     }
 
     /**
@@ -188,37 +160,8 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
 
         println(">>> entering addConnectedPlayers")
         otherPlayers.forEach { name ->
-            joinedPlayers.add(name)
+            addPlayer(name)
             println(joinedPlayers)
-            playerColors[name] = PlayerColor.WHITE
-            colorIndices[name] = 0
-
-            val index = joinedPlayers.size - 1
-            val posY = 288 + index * 114
-
-            val nameLabel = Label(
-                text = name,
-                posX = 787, posY = posY,
-                width = 346, height = 114,
-                font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
-                visual = ImageVisual("hostMenuScene/blankBox.png")
-            )
-
-            val colorButton = Button(
-                posX = 1158, posY = posY + 32,
-                width = 70, height = 70,
-                visual = ImageVisual(colorImages[PlayerColor.WHITE]!!)
-            ).apply {
-                onMouseClicked = {
-                    cycleColor(name)
-                    updateStartButtonState()
-                }
-            }
-
-            joinedPlayerLabels[name] = nameLabel
-            colorButtons[name] = colorButton
-
-            addComponents(nameLabel, colorButton)
         }
 
         validateInputs()
@@ -232,6 +175,7 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
         println("refresh wurde gecallt")
         if(rootService.networkService.connectionState != ConnectionState.WAITING_FOR_GUEST) return
         NovaLunaApplication.showMenuScene(this)
+        displaySessionID.text = "ID: $sessionID"
         println("refreshHostMenuScene CALLED on ${this.hashCode()}")
         // Clean previous player labels/buttons
         joinedPlayerLabels.values.forEach { removeComponents(it) }
@@ -275,7 +219,7 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
         val playersCount = joinedPlayers.size
         val colorsSelected = playerColors.values.all { it != null }
         val colorsUnique = playerColors.filterValues { it != null }.values.toSet().size == joinedPlayers.size
-        return playersCount in 2..4 && colorsSelected && colorsUnique
+        return playersCount in 2..MAX_PLAYER_LIMIT && colorsSelected && colorsUnique
     }
 
     /**
@@ -291,12 +235,15 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
      */
     private fun collectPlayerData(): List<Player>? {
         println(rootService.networkService.client?.playerName)
-        val clientName = rootService.networkService.client?.playerName ?: return null
+        val clientName = rootService.networkService.client?.playerName
         println(rootService.networkService.client?.playerType)
-        val clientType = rootService.networkService.client?.playerType ?: return null
+        val clientType = rootService.networkService.client?.playerType
+
+        // Reduce number of return statements for detekt
+        if (clientName == null || clientType == null) return null
 
         val players = joinedPlayers.map { name ->
-            val color = playerColors[name] ?: return null
+            val color = playerColors[name] ?: error("Color must not be null for player $name")
             val type = if (name == clientName) clientType else PlayerType.NETWORK
             val height = joinedPlayers.indexOf(name)
             Player(
@@ -308,10 +255,10 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
         }
 
         // Optional: Check for duplicate names or colors
-        if (players.map { it.name }.toSet().size != players.size) return null
-        if (players.map { it.playerColor }.toSet().size != players.size) return null
-
-        return players
+        val namesUnique = players.map { it.name }.toSet().size == players.size
+        val colorsUnique = players.map { it.playerColor }.toSet().size == players.size
+        // Return detekt warning for return statements as well
+        return if (namesUnique && colorsUnique) players else null
     }
 
     /**
@@ -328,6 +275,39 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
             errorLabel.isVisible = false
             updateStartButtonState()
         }
+    }
+
+    private fun addPlayer(name: String) {
+        joinedPlayers.add(name)
+        playerColors[name] = PlayerColor.WHITE
+        colorIndices[name] = 0
+
+        val index = joinedPlayers.size - 1
+        val posY = BUTTON_OFFSET + index * BUTTON_HEIGHT
+
+        val nameLabel = Label(
+            text = name,
+            posX = 787, posY = posY,
+            width = 346, height = 114,
+            font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
+            visual = ImageVisual("hostMenuScene/blankBox.png")
+        )
+
+        val colorButton = Button(
+            posX = 1158, posY = posY + 32,
+            width = 70, height = 70,
+            visual = ImageVisual(colorImages[PlayerColor.WHITE]!!)
+        ).apply {
+            onMouseClicked = {
+                cycleColor(name)
+                updateStartButtonState()
+            }
+        }
+
+        joinedPlayerLabels[name] = nameLabel
+        colorButtons[name] = colorButton
+
+        addComponents(nameLabel, colorButton)
     }
 
 }
