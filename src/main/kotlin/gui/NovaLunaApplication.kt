@@ -12,21 +12,19 @@ import tools.aqua.bgw.util.Font
  * Represents the main application for the SoPra board game.
  * The application initializes the [RootService] and displays the scenes.
  */
-object NovaLunaApplication : BoardGameApplication("Nova Luna", windowMode = WindowMode.FULLSCREEN),
-    Refreshable {
+object NovaLunaApplication : BoardGameApplication("Nova Luna"), Refreshable {
 
     /**
      * The root service instance. This is used to call service methods and access the entity layer.
      */
     val rootService: RootService = RootService()
-    var sessionID: String = ""
 
     /**
      * The scenes displayed in the application.
      */
     private val selectGameModeMenuScene = SelectGameModeMenuScene(rootService)
     private val hostMenuScene1 = HostMenuScene1(rootService)
-    private val hostMenuScene2 = HostMenuScene2(rootService, sessionID)
+    private val hostMenuScene2 = HostMenuScene2(rootService)
     private val joinMenuScene = JoinMenuScene(rootService)
     private val waitingMenuScene = WaitingMenuScene(rootService)
     private val localMenuScene1 = LocalMenuScene1(rootService)

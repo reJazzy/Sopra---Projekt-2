@@ -180,13 +180,13 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
                 break
             }
         }
-        if (!isThereANeighbor && board.isNotEmpty()){
-            throw IllegalArgumentException("Selected place is not orthogonal to an existing tile")
-        }
-
         //Check if place is already forgiven
         if (selectedPlace in boardCoordinates){
             throw IllegalArgumentException("Selected place has already a tile")
+        }
+
+        if (!isThereANeighbor && board.isNotEmpty()){
+            throw IllegalArgumentException("Selected place is not orthogonal to an existing tile")
         }
 
         // placing the tile in players board
