@@ -493,6 +493,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Other buttons (bottom left)
         refillButtonVisibility()
         switchTurnButton.isVisible = false
+
+        // Disable elements for network games
+        updateInteractionState()
     }
 
     private fun showPlayerPane(playerIdx: Int){
@@ -609,6 +612,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         }
 
         selectedTile = null
+
+        // Disable elements for network games
+        updateInteractionState()
     }
 
     private fun refreshPlayerTileBoard(currentPlayer: Player) {
@@ -622,6 +628,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Fill in player tiles (with solved tasks)
         updatePlayerTileBoardGrid(currentPlayer)
+
+        // Disable elements for network games
+        updateInteractionState()
     }
 
     override fun refreshAfterTileChosen(chosenTile: Tile) {
@@ -706,6 +715,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Refill button
         refillButton.isVisible = false
+
+        // Disable elements for network games
+        updateInteractionState()
     }
 
     override fun refreshAfterTilePlaced(chosenTile: Tile) {
@@ -719,6 +731,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         currentPlayerLabel.text = "${currentPlayer.name} (${currentPlayer.tokens} Tokens Left)"
         selectedTile = null
         switchTurnButton.isVisible = true
+
+        // Disable elements for network games
+        updateInteractionState()
     }
 
     override fun refreshAfterSelectionTrackFilled() {
@@ -757,6 +772,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Refill button
         refillButtonVisibility()
+
+        // Disable elements for network games
+        updateInteractionState()
     }
 
     override fun refreshConnectionState(state: ConnectionState) {
@@ -865,6 +883,40 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 isDisabled = true
             }
         }
+    }
+
+    private fun updateInteractionState() {
+        val game = rootService.currentGame
+        val currentPlayerName = game?.players?.get(game.currentPlayer)?.name
+        val isMyTurn = currentPlayerName == rootService.networkService.client?.playerName
+        val overlayActive = overlayComponents.isNotEmpty()
+
+        // Buttons
+        undoButton.isDisabled = !isMyTurn || overlayActive
+        redoButton.isDisabled = !isMyTurn || overlayActive
+        saveGameButton.isDisabled = !isMyTurn || overlayActive
+        simulationSpeedSlowButton.isDisabled = !isMyTurn || overlayActive
+        simulationSpeedNormalButton.isDisabled = !isMyTurn || overlayActive
+        simulationSpeedFastButton.isDisabled = !isMyTurn || overlayActive
+        refillButton.isDisabled = !isMyTurn || overlayActive
+        switchTurnButton.isDisabled = !isMyTurn || overlayActive
+        opponentButtons.forEach { (button, label) ->
+            button.isDisabled = !isMyTurn || overlayActive
+            label.isDisabled = !isMyTurn || overlayActive
+        }
+
+        // Grid
+        for (x in 0 until playerTileGrid.columns) {
+            for (y in 0 until playerTileGrid.rows) {
+                playerTileGrid[x, y]?.isDisabled = !isMyTurn || overlayActive
+            }
+        }
+
+        // Tiles around the wheel
+        wheelViews.forEach { it.isDisabled = !isMyTurn || overlayActive }
+
+        // Draw pile
+        drawPileCount.isDisabled = false
     }
 
 }
