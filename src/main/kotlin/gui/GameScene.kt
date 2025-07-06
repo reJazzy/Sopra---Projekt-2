@@ -44,6 +44,7 @@ private val opponentButtonPositions = listOf(
     Coordinate(xCoord = 1242, yCoord = 930),
     Coordinate(xCoord = 1589, yCoord = 930)
 )
+const val DRAW_PILE_SIZE = 94.8
 const val SLOW_SIMULATION_SPEED = 5000
 const val NORMAL_SIMULATION_SPEED = 1000
 const val FAST_SIMULATION_SPEED = 500
@@ -101,9 +102,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     // Moon Wheel slots
     private val moonWheelSlots: List<Coordinate> = List(size = 12) { i ->
         val moonWheelAngle = Math.toRadians(i * 30.0 - 90.0)
+        val r = MOON_WHEEL_RADIUS + 10
         Coordinate(
-            xCoord = (MOON_WHEEL_CENTER.xCoord + MOON_WHEEL_RADIUS * cos(x = moonWheelAngle)).toInt(),
-            yCoord = (MOON_WHEEL_CENTER.yCoord + MOON_WHEEL_RADIUS * sin(x = moonWheelAngle)).toInt()
+            xCoord = (MOON_WHEEL_CENTER.xCoord + r * cos(x = moonWheelAngle)).toInt(),
+            yCoord = (MOON_WHEEL_CENTER.yCoord + r * sin(x = moonWheelAngle)).toInt()
         )
     }
 
@@ -111,17 +113,18 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     private val moonFaceSlots: List<Coordinate> = List(size = 24) { i ->
         // each step is 360/24 = 15°
         val angle = Math.toRadians(i * 15.0 - 90.0)
-        // pull in from the big tile ring by, say, 100px
-        val r = MOON_WHEEL_RADIUS - 100
+        // pull in from the big tile ring by, say, 120px
+        val r = MOON_WHEEL_RADIUS - 107
         Coordinate(
             xCoord = (MOON_WHEEL_CENTER.xCoord + r * cos(angle)).toInt(),
             yCoord = (MOON_WHEEL_CENTER.yCoord + r * sin(angle)).toInt()
         )
     }
 
+
     // Draw pile and count
     private val drawPile = Button(
-        posX = MOON_WHEEL_CENTER.xCoord - 70 / 2, posY = MOON_WHEEL_CENTER.yCoord - 130 / 2,
+        posX = MOON_WHEEL_CENTER.xCoord - DRAW_PILE_SIZE/2, posY = MOON_WHEEL_CENTER.yCoord - DRAW_PILE_SIZE/2,
         width = 94.8, height = 94.8,
         visual = ImageVisual("tiles/tile_back.png")
     )
@@ -129,7 +132,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         text = "",
         alignment = Alignment.CENTER,
         font = Font(size = 60, Color(hex = "#000000"), family = "Just Me Again Down Here"),
-        posX = MOON_WHEEL_CENTER.xCoord - 70 / 2, posY = MOON_WHEEL_CENTER.yCoord - 130 / 2,
+        posX = MOON_WHEEL_CENTER.xCoord - DRAW_PILE_SIZE/2, posY = MOON_WHEEL_CENTER.yCoord - DRAW_PILE_SIZE/2,
         width = 94.8, height = 94.8,
     ).apply {
         onMouseClicked = {
@@ -374,7 +377,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         addComponents(
             refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
             simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel,
-            switchTurnButton, drawPile, drawPileCount, moonWheelView, promptLabel
+            switchTurnButton, moonWheelView, drawPile, drawPileCount, promptLabel
         )
 
         refreshAfterGameStart()
