@@ -175,7 +175,6 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
         println("refresh wurde gecallt")
         if(rootService.networkService.connectionState != ConnectionState.WAITING_FOR_GUEST) return
         NovaLunaApplication.showMenuScene(this)
-        displaySessionID.text = "ID: $sessionID"
         println("refreshHostMenuScene CALLED on ${this.hashCode()}")
         // Clean previous player labels/buttons
         joinedPlayerLabels.values.forEach { removeComponents(it) }
@@ -186,6 +185,8 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
         colorButtons.clear()
         colorIndices.clear()
         playerColors.clear()
+
+        removeComponents(displaySessionID)
 
         addHostPlayer()
         addConnectedPlayers(rootService.networkService.client?.otherPlayers)
