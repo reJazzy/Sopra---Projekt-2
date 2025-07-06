@@ -151,7 +151,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         checkNotNull(game) { "game should not be null right after starting it." }
 
-        val networkPlayerList = playerList.map { player ->
+        val networkPlayerList = game.players.map { player ->
             edu.udo.cs.sopra.ntf.subtypes.Player(
                 player.name,
                 convertColor(player.playerColor)
@@ -207,8 +207,8 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
                 }
             },
             message.isFirstGame,
-            false,
-            1,
+            orderIsRandom = false,
+            500,
             true
         )
 
