@@ -1,6 +1,7 @@
 package service
 
 import entity.NovaLunaGame
+import service.bot.BotService
 
 /**
  * The root service class is responsible for managing services and the entity layer reference.
