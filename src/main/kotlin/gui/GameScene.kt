@@ -898,8 +898,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         simulationSpeedSlowButton.isDisabled = !isMyTurn || overlayActive
         simulationSpeedNormalButton.isDisabled = !isMyTurn || overlayActive
         simulationSpeedFastButton.isDisabled = !isMyTurn || overlayActive
+        switchTurnButton.isVisible = isMyTurn
         refillButton.isDisabled = !isMyTurn || overlayActive
-        switchTurnButton.isDisabled = !isMyTurn || overlayActive
         opponentButtons.forEach { (button, label) ->
             button.isDisabled = !isMyTurn || overlayActive
             label.isDisabled = !isMyTurn || overlayActive

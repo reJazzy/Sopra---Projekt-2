@@ -12,7 +12,9 @@ import tools.aqua.bgw.util.Font
  * Represents the main application for the SoPra board game.
  * The application initializes the [RootService] and displays the scenes.
  */
-object NovaLunaApplication : BoardGameApplication("Nova Luna"),
+object NovaLunaApplication : BoardGameApplication("Nova Luna",
+    //windowMode = WindowMode.FULLSCREEN
+),
     Refreshable {
 
     /**
