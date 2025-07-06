@@ -24,7 +24,7 @@ class WaitingMenuScene(private val rootService: RootService) : MenuScene(width =
 
     // Initialise the scene with all its components
     init {
-        background = ImageVisual("background.jpg", width = 1920, height = 1080)
+        background = ImageVisual("background.jpg")
         addComponents(waitingLabel)
     }
 }

@@ -9,7 +9,6 @@ import entity.PlayerColor
 import entity.PlayerType
 import entity.Tile
 import tools.aqua.bgw.util.Coordinate
-import kotlin.text.get
 
 /**
  * Service layer class that realizes the necessary logic for sending and receiving messages
@@ -59,7 +58,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      *
      * @throws IllegalStateException if already connected to another game or connection attempt fails
      */
-    // TODO: Wird in der GUI aufgerufen, wenn in JoinMenuScene der join Button angeklickt wird
     fun joinGame(secret: String, name: String, sessionID: String) {
         if (!connect(secret, name)) {
             error("Connection failed $secret $name")
@@ -167,6 +165,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         )
 
         rootService.playerActionService.fillSelectionTrack()
+        game.trackRefilled = false
 
         updateStateAfterTurn(game)
 
@@ -214,11 +213,11 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         copyDrawPile(game.drawPile, message.drawPile)
 
         rootService.playerActionService.fillSelectionTrack()
+        game.trackRefilled = false
 
         updateStateAfterTurn(game)
     }
 
-    // TODO: Wird im GameService in der Methode SwitchTurn() gecallt
     /**
      * Creates the [TurnMessage] that will be sent to all players, that are not currently on their move.
      * [connectionState] needs to be [ConnectionState.MY_TURN].
@@ -287,7 +286,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
     /**
      * Updates the [connectionState] to [newState] and notifies
-     * all refreshables via [Refreshable.refreshConnectionState]
+     * all refreshable via [Refreshable.refreshConnectionState]
      */
     fun updateConnectionState(newState: ConnectionState) {
         this.connectionState = newState

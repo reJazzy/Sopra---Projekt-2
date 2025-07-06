@@ -18,6 +18,11 @@ class RootService{
     val playerActionService = PlayerActionService(this)
 
     /**
+     * The connected [BotService] for this rootService.
+     */
+    val botService = BotService(this)
+
+    /**
      * The connected [NetworkService] for this rootService.
      */
     val networkService = NetworkService(this)
