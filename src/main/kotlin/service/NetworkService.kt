@@ -241,6 +241,8 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         val game = checkNotNull(rootService.currentGame) {
             "Game is null during network playthrough – this shouldn't happen."
         }
+        println("The currentPlayer is: ${game.players[game.currentPlayer].name}")
+        println("The currentTileBoard is: ${game.players[game.currentPlayer].playerTileBoard}")
 
         val message = TurnMessage(tileID, x, y, refillTrack)
         client?.sendGameActionMessage(message)
@@ -273,7 +275,9 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         val tile = game.moonWheel.slots[index]!!
         rootService.playerActionService.chooseTile(index)
-        rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)
+        if(!(message.x == 0 && message.y == 0)) {
+            rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)
+        }
 
         if (message.refillTrack) {
             rootService.playerActionService.fillSelectionTrack()
