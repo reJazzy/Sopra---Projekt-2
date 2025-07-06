@@ -410,7 +410,29 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  @throws IllegalStateException if [NovaLunaGame] is null
      */
     fun undo() {
-        // TODO
+        val game = rootService.currentGame
+        checkNotNull(game) {"No game is currently running"}
+        require(game.currentState > 1) {"There a no turn to undo"}
+
+        game.currentState--
+        game.undoneTurn = true
+
+        val file = game.gameLog.saveFile
+        val lines = file.readLines().toMutableList()
+
+        //Update current state in save file
+        lines[0] = "${game.currentState}"
+
+        file.bufferedWriter().use { writer ->
+            lines.forEach { line ->
+                writer.write(line)
+                writer.newLine()
+            }
+        }
+
+        val newState = lines[game.currentState]
+
+        //TODO Gamestate auf newState setzen
     }
 
     /**
@@ -422,8 +444,30 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      * @throws IllegalStateException if there is no action to redo
      * @throws IllegalStateException if [NovaLunaGame] is null
      */
-    fun redo() {
-        // TODO
+    fun redo() {   val game = rootService.currentGame
+        checkNotNull(game) {"No game is currently running"}
+        require(game.undoneTurn) {"There is no undone turn to redo"}
+
+        game.currentState++
+
+        val file = game.gameLog.saveFile
+        val lines = file.readLines().toMutableList()
+
+        if (lines.size == game.currentState) {game.undoneTurn = false}
+
+        //Update current state in save file
+        lines[0] = "${game.currentState}"
+
+        file.bufferedWriter().use { writer ->
+            lines.forEach { line ->
+                writer.write(line)
+                writer.newLine()
+            }
+        }
+
+        val newState = lines[game.currentState]
+
+        //TODO Gamestate auf newState setzen
     }
 
     private fun isInNextThreeTiles(slots: MutableList<Tile?>, meeplePosition: Int, chosenSlot: Int): Boolean {

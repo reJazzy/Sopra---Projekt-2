@@ -204,6 +204,41 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     }
 
     /**
+     * Logs the current state of the game into [GameLog.saveFile].
+     */
+    fun log() {
+        val game = rootService.currentGame
+        checkNotNull(game) { "There is no game currently running" }
+
+        game.currentState++
+
+        val file = game.gameLog.saveFile
+        val lines = file.readLines().toMutableList()
+
+        //Update current state in save file
+        lines[0] = "${game.currentState}"
+
+        //Delete all undone turns
+        if (game.undoneTurn == true) {
+            var i = lines.size
+            while (i > game.currentState) {
+                lines.removeLast()
+                i--
+            }
+        }
+
+        //Add new game state to the save file
+        lines.add("")//TODO Neuen Gamestate serialisiert hinzufügen
+
+        file.bufferedWriter().use { writer ->
+            lines.forEach { line ->
+                writer.write(line)
+                writer.newLine()
+            }
+        }
+    }
+
+    /**
      * Allows the [Player] to save the current state of a game to continue it later.
      * Therefore, the [NovaLunaGame.gameLog] and [NovaLunaGame.currentState] are saved to a save file.
      * Deactivated in network mode.
