@@ -15,6 +15,7 @@ import tools.aqua.bgw.components.uicomponents.Label
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.core.Alignment
+import tools.aqua.bgw.visual.ColorVisual
 
 /**
  * [MenuScene] that allows the host to set up the game. The scene includes buttons to return to the main menu and start
@@ -32,6 +33,16 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         width = 618, height = 92,
         font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
         visual = ImageVisual("hostMenuScene/connectionState.png")
+    )
+
+    // Error label (for start buttons)
+    private val errorLabel = Label(
+        text = "",
+        posX = 787, posY = 222,
+        width = 349, height = 48,
+        alignment = Alignment.CENTER,
+        font = Font(size = 32, color = Color("#FFFFFF"), family = "Just Me Again Down Here"),
+        visual = ColorVisual(Color("#3B0B07"))
     )
 
     // Title of the scene
@@ -112,10 +123,11 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
     init {
         background = ImageVisual("background.jpg")
         addComponents(displayNetworkState, hostMenuSceneTitle, firstGameCheckBox, startWithRandomOrderButton,
-            startWithDisplayedOrderButton)
+            startWithDisplayedOrderButton, errorLabel)
 
         addHostPlayer()
         updateStartButtonState()
+        validateInputs()
     }
 
     /**
@@ -196,6 +208,8 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
 
             addComponents(nameLabel, colorButton)
         }
+
+        validateInputs()
     }
 
     /**
@@ -220,6 +234,7 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         addHostPlayer()
         addConnectedPlayers(rootService.networkService.client?.otherPlayers)
         updateStartButtonState()
+        validateInputs()
     }
 
     override fun refreshConnectionState(state: ConnectionState) {
@@ -237,6 +252,8 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         colorIndices[playerName] = nextIndex
         playerColors[playerName] = nextColor
         colorButtons[playerName]?.visual = ImageVisual(colorImages[nextColor]!!)
+
+        validateInputs()
     }
 
     /**
@@ -257,9 +274,6 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         startWithDisplayedOrderButton.isDisabled = !canStartGame()
     }
 
-    /**
-     * Function to get the relevant data for the game set up (start buttons with or without random order)
-     */
     /**
      * Function to get the relevant data for the game set up (start buttons with or without random order)
      */
@@ -286,6 +300,22 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
         if (players.map { it.playerColor }.toSet().size != players.size) return null
 
         return players
+    }
+
+    /**
+     * Function to validate input -> show error message as long as the colors are not distinct
+     */
+    private fun validateInputs() {
+        val colors = playerColors.values.filterNotNull()
+        if (colors.toSet().size < colors.size) {
+            errorLabel.isVisible = true
+            errorLabel.text = "The player colors must be distinct."
+            startWithDisplayedOrderButton.isDisabled = true
+            startWithRandomOrderButton.isDisabled = true
+        } else {
+            errorLabel.isVisible = false
+            updateStartButtonState()
+        }
     }
 
 }
