@@ -274,10 +274,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         }
 
         val tile = game.moonWheel.slots[index]!!
-        println("The currentTileBoard is: ${game.players[game.currentPlayer].playerTileBoard}")
         rootService.playerActionService.chooseTile(index)
-        println("The currentPlayer is: ${game.players[game.currentPlayer].name}")
-        println("The currentTileBoard is still: ${game.players[game.currentPlayer].playerTileBoard}")
         if(!(message.x == 0 && message.y == 0)) {
             rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)
         }
