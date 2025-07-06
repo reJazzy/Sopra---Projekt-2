@@ -134,7 +134,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         onAllRefreshables {
             refreshAfterGameStart()
         }
-        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+
+        if(!game.networkGame) {
+            rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+        }
     }
 
     /**

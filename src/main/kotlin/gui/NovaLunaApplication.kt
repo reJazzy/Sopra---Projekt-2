@@ -23,7 +23,8 @@ object NovaLunaApplication : BoardGameApplication("Nova Luna", windowMode = Wind
      * The scenes displayed in the application.
      */
     private val selectGameModeMenuScene = SelectGameModeMenuScene(rootService)
-    private val hostMenuScene = HostMenuScene(rootService)
+    private val hostMenuScene1 = HostMenuScene1(rootService)
+    private val hostMenuScene2 = HostMenuScene2(rootService)
     private val joinMenuScene = JoinMenuScene(rootService)
     private val waitingMenuScene = WaitingMenuScene(rootService)
     private val localMenuScene1 = LocalMenuScene1(rootService)
@@ -43,7 +44,8 @@ object NovaLunaApplication : BoardGameApplication("Nova Luna", windowMode = Wind
         rootService.addRefreshables(
             this,
             selectGameModeMenuScene,
-            hostMenuScene,
+            hostMenuScene1,
+            hostMenuScene2,
             joinMenuScene,
             waitingMenuScene,
             localMenuScene1,

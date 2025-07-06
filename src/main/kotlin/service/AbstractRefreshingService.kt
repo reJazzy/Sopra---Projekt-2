@@ -22,7 +22,9 @@ abstract class AbstractRefreshingService {
      *
      * @param method The [Refreshable]s to be added
      */
-    fun onAllRefreshables(method: Refreshable.() -> Unit) =
+    fun onAllRefreshables(method: Refreshable.() -> Unit) {
         refreshables.forEach { it.method() }
+        println("onAllRefreshables called gugug ")
+    }
 
 }

@@ -37,7 +37,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      *
      * @throws IllegalStateException if already connected to another game or connection attempt fails
      */
-    // TODO: Wird in der GUI aufgerufen, wenn in HostMenuScene der Host Button angeklickt wird
     fun hostGame(secret: String, name: String, sessionID: String) {
         if (!connect(secret, name)) {
             error("Connection failed $secret $name")
@@ -133,22 +132,23 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         { "currently not prepared to start a new hosted game." }
 
         rootService.gameService.startGame(
-            playerList.map { it.name },
-            playerList.map { it.playerColor },
-            playerList.map {
+            playerNames = playerList.map { it.name },
+            playerColors = playerList.map { it.playerColor },
+            playerBotType = playerList.map {
                 when (it.playerType) {
                     PlayerType.RANDOM_BOT -> 1
                     PlayerType.HARD_BOT -> 2
                     else -> 0
                 }
             },
-            isFirstGame,
-            randomOrder,
-            speed,
-            true
+            firstGame = isFirstGame,
+            orderIsRandom = randomOrder,
+            simulationSpeed = speed,
+            isNetwork = true
         )
 
         val game = rootService.currentGame
+
         checkNotNull(game) { "game should not be null right after starting it." }
 
         val networkPlayerList = playerList.map { player ->
@@ -168,6 +168,11 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         game.trackRefilled = false
 
         updateStateAfterTurn(game)
+
+        if(rootService.networkService.client?.playerType == PlayerType.RANDOM_BOT ||
+            rootService.networkService.client?.playerType == PlayerType.HARD_BOT) {
+            rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+        }
 
         client?.sendGameActionMessage(message)
         println(">>> InitMessage sent to all players!")
@@ -297,10 +302,11 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
     /**
      * Function that will be called, if a player joins or leave while the host is in
-     * [ConnectionState.WAITING_FOR_GUEST]. It calls the refreshHostMenuScene which should update the HostMenuScene
+     * [ConnectionState.WAITING_FOR_GUEST]. It calls the updateHostMenuScene which should update the HostMenuScene
      * and display all players, that are connected to the given session (before actually starting the game).
      */
-    fun refreshHostMenuScene() {
+    fun updateHostMenuScene() {
+        println("UpdateHost wurde gecallt")
         onAllRefreshables {
             refreshHostMenuScene()
         }
