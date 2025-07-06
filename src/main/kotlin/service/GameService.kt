@@ -219,7 +219,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         lines[0] = "${game.currentState}"
 
         //Delete all undone turns
-        if (game.undoneTurn == true) {
+        if (game.undoneTurn) {
             var i = lines.size
             while (i > game.currentState) {
                 lines.removeLast()
@@ -236,6 +236,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 writer.newLine()
             }
         }
+        game.undoneTurn = false
     }
 
     /**
