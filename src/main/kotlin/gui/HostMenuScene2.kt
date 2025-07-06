@@ -36,9 +36,9 @@ class HostMenuScene2(private val rootService: RootService) : MenuScene(width = 1
 
     // Title of the scene
     private val hostMenuSceneTitle = Label(
-        text = "Host Online Game Lobby",
-        posX = 497, posY = 55,
-        width = 952, height = 192,
+        text = "Game Lobby",
+        posX = 739, posY = 40,
+        width = 441, height = 192,
         alignment = Alignment.CENTER,
         font = Font(size = 128, Color("#A2B3F6"), "Just Me Again Down Here")
     )
