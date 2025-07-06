@@ -18,6 +18,7 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.core.Color
 import entity.PlayerColor
+import service.ConnectionState
 import tools.aqua.bgw.animation.DelayAnimation
 import kotlin.collections.mapOf
 import tools.aqua.bgw.util.BidirectionalMap
@@ -193,6 +194,16 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     // Current player's name and remaining number of tokens
+    // Label that displays the currentConnectionState
+    private val displayNetworkState = Label(
+        text = rootService.networkService.connectionState.toString(),
+        posX = 30, posY = 30,
+        width = 515, height = 83.2,
+        font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
+        visual = ImageVisual("gameScene/networkStateGame.png")
+    )
+
+    // Current player's name and remaining number of tiles
     private val currentPlayerLabel = Label(
         text = "",
         posX = 895, posY = 31,
@@ -413,6 +424,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Opponent buttons
         updateOpponentButtons(game.players.filter { it != currentPlayer })
 
+        if(game.networkGame) {
+            addComponents(displayNetworkState)
+        }
+
         // Create tile objects once (-> bidirectional map with tile views)
         val allTiles = buildSet { addAll(game.drawPile)
             addAll(game.moonWheel.slots.filterNotNull()) }
@@ -520,6 +535,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 boardGrids[gridPosX, gridPosY] = tokVis
             }
         }
+
 
         val closeButton = Button(
             posX = width - 70.0, posY = 20.0, width = 50.0, height = 50.0,
@@ -741,6 +757,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Refill button
         refillButtonVisibility()
+    }
+
+    override fun refreshConnectionState(state: ConnectionState) {
+        displayNetworkState.text = state.toString()
     }
 
     /**
