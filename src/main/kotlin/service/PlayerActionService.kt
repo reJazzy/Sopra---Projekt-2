@@ -54,7 +54,9 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.isNotEmpty()) {
                 currentGame.moonWheel.slots.removeAt(i)
                 currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeLast())
-                currentGame.trackRefilled = true
+                if(rootService.networkService.connectionState == ConnectionState.MY_TURN) {
+                    currentGame.trackRefilled = true
+                }
             }
             i = (i + 1) % 12
         }

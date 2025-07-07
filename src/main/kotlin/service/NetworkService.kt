@@ -171,12 +171,13 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         updateStateAfterTurn(game)
 
+        client?.sendGameActionMessage(message)
+
         if(rootService.networkService.client?.playerType == PlayerType.RANDOM_BOT ||
             rootService.networkService.client?.playerType == PlayerType.HARD_BOT) {
             rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
         }
 
-        client?.sendGameActionMessage(message)
         println(">>> InitMessage sent to all players!")
     }
 
@@ -253,6 +254,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         val message = TurnMessage(tileID, x, y, refillTrack)
         client?.sendGameActionMessage(message)
+        game.trackRefilled = false
 
         updateStateAfterTurn(game)
     }
@@ -275,6 +277,10 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             "Game is null during network playthrough – this shouldn't happen."
         }
 
+        if (message.refillTrack || game.moonWheel.slots.all { it == null }) {
+            rootService.playerActionService.fillSelectionTrack()
+        }
+
         val index = game.moonWheel.slots.indexOfFirst { it?.id == message.tileId }
         require(index != -1) {
             "Tile with ID ${message.tileId} not found on moon wheel."
@@ -284,10 +290,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         rootService.playerActionService.chooseTile(index)
         if(!(message.x == 0 && message.y == 0)) {
             rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)
-        }
-
-        if (message.refillTrack) {
-            rootService.playerActionService.fillSelectionTrack()
         }
 
         println(">>> old currentPlayer = ${game.players[game.currentPlayer].name}")
@@ -363,19 +365,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
             updateConnectionState(ConnectionState.OPPONENT)
         }
-    }
-
-    private fun waitForState(state: ConnectionState, timeout: Int = 10000) {
-        var timePassed = 0
-        while (timePassed < timeout) {
-            if (connectionState == state)
-                return
-            else {
-                sleep(100)
-                timePassed += 100
-            }
-        }
-        error("Did not arrive at state $state after waiting $timeout ms")
     }
 
 
