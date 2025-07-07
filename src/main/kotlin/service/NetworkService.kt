@@ -9,7 +9,6 @@ import entity.PlayerColor
 import entity.PlayerType
 import entity.Tile
 import tools.aqua.bgw.util.Coordinate
-import java.lang.Thread.sleep
 
 /**
  * Service layer class that realizes the necessary logic for sending and receiving messages
