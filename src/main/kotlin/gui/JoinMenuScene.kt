@@ -86,13 +86,13 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
                 PlayerType.RANDOM_BOT,
                 PlayerType.HARD_BOT
             )
-            val selectedPlayerType = playerModes[selectedPlayerModeIndex]
-            rootService.networkService.client?.playerType = selectedPlayerType
 
             // Join network
             rootService.networkService.joinGame(secret = "neumond25",
                 name = enterNameButton.text.trim(), sessionID = enterSessionID.text.trim())
 
+            val selectedPlayerType = playerModes[selectedPlayerModeIndex]
+            rootService.networkService.client?.playerType = selectedPlayerType
             // Switch to WaitingMenuScene
             NovaLunaApplication.showMenuScene(WaitingMenuScene(rootService))
         }
