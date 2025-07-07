@@ -210,33 +210,36 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         val game = rootService.currentGame
         checkNotNull(game) { "There is no game currently running" }
 
-        game.currentState++
+        if (!game.networkGame) {
 
-        val file = game.gameLog.saveFile
-        val lines = file.readLines().toMutableList()
+            game.currentState++
 
-        //Update current state in save file
-        lines[0] = "${game.currentState}"
+            val file = game.gameLog.saveFile
+            val lines = file.readLines().toMutableList()
 
-        //Delete all undone turns
-        if (game.undoneTurn) {
-            var i = lines.size - 1
-            while (i > game.currentState) {
-                lines.removeLast()
-                i--
+            //Update current state in save file
+            lines[0] = "${game.currentState}"
+
+            //Delete all undone turns
+            if (game.undoneTurn) {
+                var i = lines.size - 1
+                while (i > game.currentState) {
+                    lines.removeLast()
+                    i--
+                }
             }
-        }
 
-        //Add new game state to the save file
-        lines.add("")//TODO Neuen Gamestate serialisiert hinzufügen
+            //Add new game state to the save file
+            lines.add("")//TODO Neuen Gamestate serialisiert hinzufügen
 
-        file.bufferedWriter().use { writer ->
-            lines.forEach { line ->
-                writer.write(line)
-                writer.newLine()
+            file.bufferedWriter().use { writer ->
+                lines.forEach { line ->
+                    writer.write(line)
+                    writer.newLine()
+                }
             }
+            game.undoneTurn = false
         }
-        game.undoneTurn = false
     }
 
     /**
@@ -247,7 +250,12 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      *  @throws IllegalStateException if [NovaLunaGame] is null
      */
     fun saveGame() {
-        // TODO
+        val game = rootService.currentGame
+        checkNotNull(game) { "There is no game currently running" }
+
+        if (!game.networkGame) {
+            //TODO
+        }
     }
 
     /**

@@ -414,25 +414,28 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         checkNotNull(game) {"No game is currently running"}
         require(game.currentState > 1) {"There is no turn to undo"}
 
-        game.currentState--
-        game.undoneTurn = true
+        if (!game.networkGame) {
 
-        val file = game.gameLog.saveFile
-        val lines = file.readLines().toMutableList()
+            game.currentState--
+            game.undoneTurn = true
 
-        //Update current state in save file
-        lines[0] = "${game.currentState}"
+            val file = game.gameLog.saveFile
+            val lines = file.readLines().toMutableList()
 
-        file.bufferedWriter().use { writer ->
-            lines.forEach { line ->
-                writer.write(line)
-                writer.newLine()
+            //Update current state in save file
+            lines[0] = "${game.currentState}"
+
+            file.bufferedWriter().use { writer ->
+                lines.forEach { line ->
+                    writer.write(line)
+                    writer.newLine()
+                }
             }
+
+            val newState = lines[game.currentState]
+
+            //TODO Gamestate auf newState setzen
         }
-
-        val newState = lines[game.currentState]
-
-        //TODO Gamestate auf newState setzen
     }
 
     /**
@@ -448,26 +451,29 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         checkNotNull(game) {"No game is currently running"}
         require(game.undoneTurn) {"There is no undone turn to redo"}
 
-        game.currentState++
+        if (!game.networkGame) {
 
-        val file = game.gameLog.saveFile
-        val lines = file.readLines().toMutableList()
+            game.currentState++
 
-        if (lines.size == game.currentState) {game.undoneTurn = false}
+            val file = game.gameLog.saveFile
+            val lines = file.readLines().toMutableList()
 
-        //Update current state in save file
-        lines[0] = "${game.currentState}"
+            if (lines.size == game.currentState) {game.undoneTurn = false}
 
-        file.bufferedWriter().use { writer ->
-            lines.forEach { line ->
-                writer.write(line)
-                writer.newLine()
+            //Update current state in save file
+            lines[0] = "${game.currentState}"
+
+            file.bufferedWriter().use { writer ->
+                lines.forEach { line ->
+                    writer.write(line)
+                    writer.newLine()
+                }
             }
+
+            val newState = lines[game.currentState]
+
+            //TODO Gamestate auf newState setzen
         }
-
-        val newState = lines[game.currentState]
-
-        //TODO Gamestate auf newState setzen
     }
 
     private fun isInNextThreeTiles(slots: MutableList<Tile?>, meeplePosition: Int, chosenSlot: Int): Boolean {
