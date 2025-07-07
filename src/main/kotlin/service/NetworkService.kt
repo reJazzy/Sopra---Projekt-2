@@ -9,6 +9,7 @@ import entity.PlayerColor
 import entity.PlayerType
 import entity.Tile
 import tools.aqua.bgw.util.Coordinate
+import java.lang.Thread.sleep
 
 /**
  * Service layer class that realizes the necessary logic for sending and receiving messages
@@ -135,6 +136,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             playerNames = playerList.map { it.name },
             playerColors = playerList.map { it.playerColor },
             playerBotType = playerList.map {
+                println(client?.playerType)
                 when (it.playerType) {
                     PlayerType.RANDOM_BOT -> 1
                     PlayerType.HARD_BOT -> 2
@@ -197,6 +199,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             message.players.map { reverseConvertColor(it.color) },
             message.players.map {
                 if(it.name == client?.playerName) {
+                    println("<<< Playertype is: ${client?.playerType}")
                     when (client?.playerType) {
                         PlayerType.RANDOM_BOT -> 1
                         PlayerType.HARD_BOT -> 2
@@ -221,6 +224,11 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         game.trackRefilled = false
 
         updateStateAfterTurn(game)
+
+        if(rootService.networkService.client?.playerType == PlayerType.RANDOM_BOT ||
+            rootService.networkService.client?.playerType == PlayerType.HARD_BOT) {
+            rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+        }
     }
 
     /**
@@ -242,7 +250,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             "Game is null during network playthrough – this shouldn't happen."
         }
         println("The currentPlayer is: ${game.players[game.currentPlayer].name}")
-        println("The currentTileBoard is: ${game.players[game.currentPlayer].playerTileBoard}")
 
         val message = TurnMessage(tileID, x, y, refillTrack)
         client?.sendGameActionMessage(message)
@@ -357,6 +364,20 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             updateConnectionState(ConnectionState.OPPONENT)
         }
     }
+
+    private fun waitForState(state: ConnectionState, timeout: Int = 10000) {
+        var timePassed = 0
+        while (timePassed < timeout) {
+            if (connectionState == state)
+                return
+            else {
+                sleep(100)
+                timePassed += 100
+            }
+        }
+        error("Did not arrive at state $state after waiting $timeout ms")
+    }
+
 
     /** contains the Server Address and the game id */
     companion object {

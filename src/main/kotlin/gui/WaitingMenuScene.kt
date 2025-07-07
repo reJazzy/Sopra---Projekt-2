@@ -16,7 +16,7 @@ import tools.aqua.bgw.util.Font
  *
  * @param rootService The [RootService] that manages the game state.
  */
-class WaitingMenuScene(private val rootService: RootService) : MenuScene(width = 1920, height = 1080), Refreshable {
+class WaitingMenuScene(private val rootService: RootService): MenuScene(width = 1920, height = 1080), Refreshable {
 
     // Label that displays the currentConnectionState
     private val displayNetworkState = Label(
@@ -38,9 +38,11 @@ class WaitingMenuScene(private val rootService: RootService) : MenuScene(width =
     init {
         background = ImageVisual("background.jpg")
         addComponents(waitingLabel, displayNetworkState)
+        displayNetworkState.isVisible = false
     }
 
     override fun refreshConnectionState(state: ConnectionState) {
         displayNetworkState.text = state.toString()
+        displayNetworkState.isVisible = displayNetworkState.text.isNotBlank()
     }
 }

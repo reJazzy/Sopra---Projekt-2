@@ -2,6 +2,7 @@ package service
 
 import entity.*
 import java.io.File
+import java.lang.Thread.sleep
 
 /**
  * Service layer class that provides the logic for actions not directly related to a single player.
@@ -136,6 +137,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         if(!game.networkGame) {
+            println("Bot is doing a turn")
             rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
         }
     }
@@ -301,6 +303,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             // set trackRefilled to false again
             game.trackRefilled = false
         }
+
+        sleep(10)
         onAllRefreshables { refreshAfterSwitchTurn() }
     }
 
