@@ -171,12 +171,13 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         updateStateAfterTurn(game)
 
+        client?.sendGameActionMessage(message)
+
         if(rootService.networkService.client?.playerType == PlayerType.RANDOM_BOT ||
             rootService.networkService.client?.playerType == PlayerType.HARD_BOT) {
             rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
         }
 
-        client?.sendGameActionMessage(message)
         println(">>> InitMessage sent to all players!")
     }
 
