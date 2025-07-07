@@ -748,6 +748,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Disable elements for network games
         updateInteractionState()
+        refillButton.isVisible = false
 
         // Switch turn button (local game: always after tile placed; network game: only for current player)
         if(game.players[game.currentPlayer].name == rootService.networkService.client?.playerName) {
@@ -923,8 +924,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         simulationSpeedFastButton.isDisabled = !isMyTurn || overlayActive
         // switchTurnButton.isVisible = isMyTurn
         refillButton.isVisible = isMyTurn &&
-                (game?.moonWheel?.slots?.count { it != null } in 1..2 &&
-                        game?.drawPile?.isNotEmpty() == true)
+                (game?.moonWheel?.slots?.count { it != null } in 1..2 && game?.drawPile?.isNotEmpty() == true) &&
+                selectedTile == null // refill not visible after chosenTile; after place tile: see refresh! f
         opponentButtons.forEach { (button, label) ->
             button.isDisabled = !isMyTurn || overlayActive
             label.isDisabled = !isMyTurn || overlayActive
