@@ -55,6 +55,14 @@ const val THREE_PLAYER_BOARD = 23
 const val FOUR_PLAYER_BOARD = 17
 const val OPACITY = 0.9
 const val NO_COLUMNS = 10
+const val MOON_WHEEL_OFFSET = 10
+const val DEGREE_PER_POSITION = 30.0
+const val FIRST_POSITION = 90.0
+const val MOON_FACE_OFFSET = 107
+const val THREE_PLAYERS = 3
+const val FOUR_PLAYERS = 4
+const val GRID_WIDTH = 1520.0
+const val GRID_HEIGHT = 880.0
 
 /**
  * [BoardGameScene] which is the central scene of the NovaLunaGame. It displays the moon wheel, draw stack as well as
@@ -102,8 +110,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
     // Moon Wheel slots
     private val moonWheelSlots: List<Coordinate> = List(size = 12) { i ->
-        val moonWheelAngle = Math.toRadians(i * 30.0 - 90.0)
-        val r = MOON_WHEEL_RADIUS + 10
+        val moonWheelAngle = Math.toRadians(i * DEGREE_PER_POSITION - FIRST_POSITION)
+        val r = MOON_WHEEL_RADIUS + MOON_WHEEL_OFFSET
         Coordinate(
             xCoord = (MOON_WHEEL_CENTER.xCoord + r * cos(x = moonWheelAngle)).toInt(),
             yCoord = (MOON_WHEEL_CENTER.yCoord + r * sin(x = moonWheelAngle)).toInt()
@@ -113,9 +121,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     // Moon face slots
     private val moonFaceSlots: List<Coordinate> = List(size = 24) { i ->
         // each step is 360/24 = 15°
-        val angle = Math.toRadians(i * 15.0 - 90.0)
-        // pull in from the big tile ring by, say, 120px
-        val r = MOON_WHEEL_RADIUS - 107
+        val angle = Math.toRadians(i * DEGREE_PER_POSITION/2 - FIRST_POSITION)
+        // pull in from the big tile ring
+        val r = MOON_WHEEL_RADIUS - MOON_FACE_OFFSET
         Coordinate(
             xCoord = (MOON_WHEEL_CENTER.xCoord + r * cos(angle)).toInt(),
             yCoord = (MOON_WHEEL_CENTER.yCoord + r * sin(angle)).toInt()
@@ -148,8 +156,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     private fun initPlayerTileBoard(noOfPlayers: Int): CameraPane<GridPane<TokenView>> {
         val gridSize = when (noOfPlayers) {
             2 -> TWO_PLAYER_BOARD
-            3 -> THREE_PLAYER_BOARD
-            4 -> FOUR_PLAYER_BOARD
+            THREE_PLAYERS -> THREE_PLAYER_BOARD
+            FOUR_PLAYERS -> FOUR_PLAYER_BOARD
             else -> error("Only 2–4 players supported, but was $noOfPlayers")
         }
 
@@ -327,7 +335,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     private val overlayComponents = mutableListOf<ComponentView>()
     private fun hidePane() {
         if (overlayComponents.isEmpty()) return
-        removeComponents(*overlayComponents.toTypedArray())
+        //removeComponents(*overlayComponents.toTypedArray())
+        for(component in overlayComponents) { removeComponents(component) }
         overlayComponents.clear()
     }
     private fun showDrawPilePane() {
@@ -346,8 +355,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             posX = 200.0, posY = 100.0, columns = NO_COLUMNS, rows = rows, spacing = 8.0,
             layoutFromCenter = false
         ).apply {
-            width = 1520.0
-            height = 880.0
+            width = GRID_WIDTH
+            height = GRID_HEIGHT
         }
         overlayComponents.add(grids)
 
@@ -367,7 +376,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         ).apply { onMouseClicked = { hidePane() } }
         overlayComponents.add(closeButtonOverlay)
 
-        addComponents(*overlayComponents.toTypedArray())
+        //addComponents(*overlayComponents.toTypedArray())
+        for (component in overlayComponents) { addComponents(component) }
     }
 
     // Initialise the scene with all its components
@@ -403,12 +413,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Reset all selections and clear collections
         selectedTile = null
         lastChosenWheelSlot = -1
-        removeComponents(*tileViews.entries.map { it.second }.toTypedArray())
+        //removeComponents(*tileViews.entries.map { it.second }.toTypedArray())
+        for (entry in tileViews.entries) { removeComponents(entry.second) }
         tileViews.clear()
         playerTokenSlots.clear()
-        removeComponents(*playerTokenViews.toTypedArray())
+        //removeComponents(*playerTokenViews.toTypedArray())
+        for(view in playerTokenViews){ removeComponents(view) }
         playerTokenViews.clear()
-        removeComponents(*wheelViews.toTypedArray())
+        //removeComponents(*wheelViews.toTypedArray())
+        for(view in wheelViews) { removeComponents(view) }
         wheelViews.clear()
         removeComponents(meepleView)
 
@@ -546,7 +559,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         ).apply { onMouseClicked = {hidePane()} }
         overlayComponents.add(closeButton)
 
-        addComponents(*overlayComponents.toTypedArray())
+        //addComponents(*overlayComponents.toTypedArray())
+        for (component in overlayComponents){ addComponents(component) }
     }
 
     private fun refillButtonVisibility(){
@@ -652,8 +666,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             val tokenView = playerTokenViews[activePlayerIndex]
             val faceSlot = moonFaceSlots[newTokenPosition]
 
-            tokenView.posX = faceSlot.xCoord - tokenView.width / 2 + (activePlayerIndex * 3.0)
-            tokenView.posY = faceSlot.yCoord - tokenView.height / 2 + (activePlayerIndex * 3.0)
+            tokenView.posX = faceSlot.xCoord - tokenView.width / 2 + (activePlayerIndex * THREE_PLAYERS)
+            tokenView.posY = faceSlot.yCoord - tokenView.height / 2 + (activePlayerIndex * THREE_PLAYERS)
 
             removeComponents(tokenView)
             addComponents(tokenView)
@@ -691,7 +705,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // 4) Now remove **all** the old wheel‐tile views and rebuild from the service state:
         removeComponents(meepleView)
-        removeComponents(*wheelViews.toTypedArray())
+        //removeComponents(*wheelViews.toTypedArray())
+        for(view in wheelViews){ removeComponents(view) }
         wheelViews.clear()
 
         game.moonWheel.slots.forEachIndexed { idx, tile ->
@@ -749,7 +764,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         //Update the draw pile count
         drawPileCount.text = game.drawPile.size.toString()
 
-        removeComponents(*wheelViews.toTypedArray())
+        //removeComponents(*wheelViews.toTypedArray())
+        for (view in wheelViews){ removeComponents(view) }
         wheelViews.clear()
 
         game.moonWheel.slots.forEachIndexed { index, tile ->
@@ -812,7 +828,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         var currentIndex = game.moonWheel.meeplePosition
         var count = 0
-        while (count < 3) {
+        while (count < THREE_PLAYERS) {
             currentIndex = (currentIndex + 1) % game.moonWheel.slots.size
             if (game.moonWheel.slots[currentIndex] != null) {
                 nextIndices.add(currentIndex)
