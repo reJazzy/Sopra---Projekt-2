@@ -136,6 +136,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             playerNames = playerList.map { it.name },
             playerColors = playerList.map { it.playerColor },
             playerBotType = playerList.map {
+                println(client?.playerType)
                 when (it.playerType) {
                     PlayerType.RANDOM_BOT -> 1
                     PlayerType.HARD_BOT -> 2
@@ -198,6 +199,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             message.players.map { reverseConvertColor(it.color) },
             message.players.map {
                 if(it.name == client?.playerName) {
+                    println("<<< Playertype is: ${client?.playerType}")
                     when (client?.playerType) {
                         PlayerType.RANDOM_BOT -> 1
                         PlayerType.HARD_BOT -> 2
