@@ -111,7 +111,7 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
     private fun selectPlayerMode() {
         // Available player modes
         val playerModes = listOf(
-            PlayerType.NETWORK, // TODO network oder local? (Host = local?)
+            PlayerType.NETWORK,
             PlayerType.RANDOM_BOT,
             PlayerType.HARD_BOT
         )

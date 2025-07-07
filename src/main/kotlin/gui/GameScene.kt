@@ -426,6 +426,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         if(game.networkGame) {
             addComponents(displayNetworkState)
+            displayNetworkState.isVisible = false
         }
 
         // Create tile objects once (-> bidirectional map with tile views)
@@ -788,6 +789,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
     override fun refreshConnectionState(state: ConnectionState) {
         displayNetworkState.text = state.toString()
+        displayNetworkState.isVisible = displayNetworkState.text.isNotBlank()
     }
 
     /**
