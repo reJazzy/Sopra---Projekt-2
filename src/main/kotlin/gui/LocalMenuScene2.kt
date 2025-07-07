@@ -189,7 +189,7 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         val colorButton = Button(
             posX = 1158, posY = 320 + index * 114 + 4,
             width = 70, height = 70,
-            visual = ImageVisual("gameScene/whiteToken.png")
+            visual = ImageVisual("whiteToken.png")
         ).apply {
             onMouseClicked = {
                 selectPlayerColor(index)
@@ -337,10 +337,10 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
         )
 
         val colorImages = mapOf(
-            PlayerColor.WHITE to "gameScene/whiteToken.png",
-            PlayerColor.ORANGE to "gameScene/orangeToken.png",
-            PlayerColor.BLACK to "gameScene/blackToken.png",
-            PlayerColor.BLUE to "gameScene/blueToken.png"
+            PlayerColor.WHITE to "whiteToken.png",
+            PlayerColor.ORANGE to "orangeToken.png",
+            PlayerColor.BLACK to "blackToken.png",
+            PlayerColor.BLUE to "blueToken.png"
         )
 
         colorIndices[index] = (colorIndices[index] + 1) % availableColors.size

@@ -127,10 +127,10 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
     )
 
     private val colorImages = mapOf(
-        PlayerColor.WHITE to "gameScene/whiteToken.png",
-        PlayerColor.ORANGE to "gameScene/orangeToken.png",
-        PlayerColor.BLACK to "gameScene/blackToken.png",
-        PlayerColor.BLUE to "gameScene/blueToken.png"
+        PlayerColor.WHITE to "whiteToken.png",
+        PlayerColor.ORANGE to "orangeToken.png",
+        PlayerColor.BLACK to "blackToken.png",
+        PlayerColor.BLUE to "blueToken.png"
     )
 
     // Initialise the scene with all its components
