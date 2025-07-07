@@ -606,6 +606,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         if (currentPlayer.playerType != PlayerType.LOCAL) {
             val delay = DelayAnimation(simulationSpeed)
             delay.onFinished = {
+                println("Doing a bot turn called from a refresh")
+                println(currentPlayer.playerType)
                 rootService.botService.doBotTurn(currentPlayer.playerType)
             }
             this.playAnimation(delay)

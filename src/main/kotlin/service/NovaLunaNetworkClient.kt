@@ -140,6 +140,7 @@ class NovaLunaNetworkClient(
     @Suppress("UNUSED_PARAMETER", "unused")
     fun onTurnReceived(message: TurnMessage, sender: String) {
         println("<<< TurnMessage received!")
+        println("Current State: ${networkService.connectionState}")
         networkService.receiveTurn(message = message)
     }
 
