@@ -270,7 +270,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         //if the moon wheel is empty fill it back up from the draw stack
-        if (game.moonWheel.slots.all { it == null }) {
+        if (game.moonWheel.slots.all { it == null } && !game.networkGame) {
             rootService.playerActionService.fillSelectionTrack()
         }
 
