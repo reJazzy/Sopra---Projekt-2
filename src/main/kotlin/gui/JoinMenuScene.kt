@@ -100,7 +100,7 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
 
     // Initialise the scene with all its components
     init {
-        background = ImageVisual("background.jpg", width = 1920, height = 1080)
+        background = ImageVisual("background.jpg")
         addComponents(joinMenuSceneTitle, enterSessionID, botButton,
             enterNameButton, backButton, joinButton)
     }
