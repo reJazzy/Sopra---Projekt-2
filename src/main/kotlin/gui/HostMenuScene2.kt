@@ -26,7 +26,7 @@ const val BUTTON_OFFSET = 288
  *
  * @param rootService The [RootService] that manages the game state.
  */
-class HostMenuScene2(private val rootService: RootService, private val sessionID: String) : MenuScene(width = 1920,
+class HostMenuScene2(private val rootService: RootService, sessionID: String) : MenuScene(width = 1920,
     height = 1080), Refreshable {
 
     // Label that displays the currentConnectionState
@@ -139,6 +139,8 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
         addComponents(displayNetworkState, hostMenuSceneTitle, firstGameCheckBox, startWithRandomOrderButton,
             startWithDisplayedOrderButton, errorLabel, displaySessionID)
 
+        displayNetworkState.isVisible = false
+
         addHostPlayer()
         updateStartButtonState()
         validateInputs()
@@ -196,6 +198,7 @@ class HostMenuScene2(private val rootService: RootService, private val sessionID
 
     override fun refreshConnectionState(state: ConnectionState) {
         displayNetworkState.text = state.toString().trim()
+        displayNetworkState.isVisible = displayNetworkState.text.isNotBlank()
     }
 
     /**

@@ -439,6 +439,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         if(game.networkGame) {
             addComponents(displayNetworkState)
+            displayNetworkState.isVisible = false
         }
 
         // Create tile objects once (-> bidirectional map with tile views)
@@ -620,6 +621,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         if (currentPlayer.playerType != PlayerType.LOCAL) {
             val delay = DelayAnimation(simulationSpeed)
             delay.onFinished = {
+                println("Doing a bot turn called from a refresh")
+                println(currentPlayer.playerType)
                 rootService.botService.doBotTurn(currentPlayer.playerType)
             }
             this.playAnimation(delay)
@@ -803,6 +806,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
     override fun refreshConnectionState(state: ConnectionState) {
         displayNetworkState.text = state.toString()
+        displayNetworkState.isVisible = displayNetworkState.text.isNotBlank()
     }
 
     /**
