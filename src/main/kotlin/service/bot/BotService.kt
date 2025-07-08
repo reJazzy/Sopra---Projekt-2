@@ -31,9 +31,11 @@ class BotService(private val rootService: RootService) {
     }
 
     /**
-     * Makes a random turn for [PlayerType.RANDOM_BOT]. Therefor the method decides randomly which [Tile] will be chosen
-     * and at which [Coordinate]s on the [Player.playerTileBoard] it wil be placed. Prior to that it checks if it is possible to call
-     * [service.PlayerActionService.fillSelectionTrack]. If it is possible, it decides randomly whether to call it or not.
+     * Makes a random turn for [PlayerType.RANDOM_BOT].
+     * Therefor the method decides randomly which [Tile] will be chosen
+     * and at which [Coordinate]s on the [Player.playerTileBoard] it wil be placed.
+     * Prior to that it checks if it is possible to call [service.PlayerActionService.fillSelectionTrack].
+     * If it is possible, it decides randomly whether to call it or not.
      */
     private fun doRandomTurn() {
         val currentGame = rootService.currentGame
@@ -65,9 +67,11 @@ class BotService(private val rootService: RootService) {
     }
 
     /**
-     * Makes a hard turn for [PlayerType.HARD_BOT]. Therefor the method simulates placing all reachable [Tile]s with calling
+     * Makes a hard turn for [PlayerType.HARD_BOT].
+     * Therefor the method simulates placing all reachable [Tile]s with calling
      * [service.PlayerActionService.fillSelectionTrack] if possible and without calling it at all possible [Coordinate]s
-     * on the [Player.playerTileBoard] with [simulatePlaceTile]. Then it evaluates which was the best option and execute it.
+     * on the [Player.playerTileBoard] with [simulatePlaceTile].
+     * Then it evaluates which was the best option and execute it.
      */
     private fun doHardTurn() {
         val currentGame = rootService.currentGame
