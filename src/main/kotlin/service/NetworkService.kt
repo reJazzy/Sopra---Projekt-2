@@ -207,7 +207,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             },
             message.isFirstGame,
             orderIsRandom = false,
-            500,
+            simulationSpeed = 500,
             true
         )
 
