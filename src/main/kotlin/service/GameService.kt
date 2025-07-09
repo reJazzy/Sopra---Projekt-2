@@ -66,21 +66,29 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             playerList.add(player)
         }
 
-        // Initializing tiles from given resource file.
         val tilePile: MutableList<Tile> = mutableListOf()
-        val tileFile = File("src/main/resources/nl_tiles.csv")
-        tileFile.forEachLine { line ->
-            val tileInformation = line.split(",")
-            require(tileInformation.size == 6) { "Incorrect number of parameters detected in resource file." }
 
-            val tileId = tileInformation[0]
-            val tileColor = tileInformation[1]
-            val tileCost = tileInformation[2]
-            val tileTask1 = tileInformation[3]
-            val tileTask2 = tileInformation[4]
-            val tileTask3 = tileInformation[5]
-            if (tileId != "ID") tilePile.add(createTile(tileId, tileColor, tileCost, tileTask1, tileTask2, tileTask3))
+        val inputStream = javaClass.getResourceAsStream("/nl_tiles.csv")
+            ?: throw IllegalArgumentException("Datei nl_tiles.csv nicht gefunden!")
+
+        inputStream.bufferedReader().useLines { lines ->
+            lines.forEach { line ->
+                val tileInformation = line.split(",")
+                require(tileInformation.size == 6) { "Incorrect number of parameters in line." }
+
+                val tileId = tileInformation[0]
+                val tileColor = tileInformation[1]
+                val tileCost = tileInformation[2]
+                val tileTask1 = tileInformation[3]
+                val tileTask2 = tileInformation[4]
+                val tileTask3 = tileInformation[5]
+
+                if (tileId != "ID") {
+                    tilePile.add(createTile(tileId, tileColor, tileCost, tileTask1, tileTask2, tileTask3))
+                }
+            }
         }
+
         tilePile.shuffle()
 
         // Initializing the Moon Wheel.
