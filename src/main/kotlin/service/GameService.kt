@@ -289,6 +289,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
             game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
         }
+
         /* if currentGame is a networkGame and the player that calls the function is on his turn, sendTurn */
         if (game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
             val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
@@ -346,6 +347,21 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         val game = rootService.currentGame
         // Precondition
         check(game != null) { "There is no game running!" }
+
+        /* if currentGame is a networkGame and the player that calls the function is on his turn, sendTurn */
+        if (game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
+            val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
+
+            rootService.networkService.sendTurn(
+                tile.id,
+                coordinate.xCoord.toInt(),
+                coordinate.yCoord.toInt(),
+                game.trackRefilled
+            )
+
+            // set trackRefilled to false again
+            game.trackRefilled = false
+        }
 
         val placement = game.players.sortedWith(
             compareBy<Player> { it.tokens }
