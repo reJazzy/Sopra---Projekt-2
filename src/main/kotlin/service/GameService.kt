@@ -1,6 +1,16 @@
 package service
 
-import entity.*
+import entity.Player
+import entity.PlayerType
+import entity.PlayerColor
+import entity.Tile
+import entity.TileTask
+import entity.TileColor
+import entity.NovaLunaGame
+import entity.MoonWheel
+import gui.MAX_PLAYER_LIMIT
+import gui.THREE_PLAYERS
+
 import java.io.File
 import java.lang.Thread.sleep
 
@@ -52,7 +62,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         playerNames: List<String>, playerColors: List<PlayerColor>, playerBotType: List<Int>, firstGame: Boolean,
         orderIsRandom: Boolean, simulationSpeed: Int, isNetwork: Boolean
     ) {
-        require(playerNames.size in 2..4) { "Amount of players need to be in between 2-4" }
+        require(playerNames.size in 2..MAX_PLAYER_LIMIT) { "Amount of players need to be in between 2-4" }
         require((playerNames.size == playerColors.size)) { "Number of player names should be equal to colors" }
         require((playerNames.size == playerBotType.size)) { "Number of player names should be equal to bot types" }
 
@@ -90,11 +100,11 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // Only adds tiles to the moonWheel if it's a local game. In a network game the drawPile needs to be
         // synced up first.
         if (!isNetwork) {
-            repeat(11) {
+            repeat(times = 11) {
                 moonWheelTiles.add(tilePile.removeLast())
             }
         } else {
-            repeat(11) {
+            repeat(times = 11) {
                 moonWheelTiles.add(null)
             }
         }
@@ -322,9 +332,9 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         check(game != null) { "There is no game running!" }
 
         if (isFirstGame) {
-            if (game.players.size == 4) {
+            if (game.players.size == MAX_PLAYER_LIMIT) {
                 game.tokenAmount = 16
-            } else if (game.players.size == 3) {
+            } else if (game.players.size == THREE_PLAYERS) {
                 game.tokenAmount = 18
             }
         }

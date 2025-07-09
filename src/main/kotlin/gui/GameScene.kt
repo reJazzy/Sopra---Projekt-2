@@ -100,7 +100,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         posX = MOON_WHEEL_CENTER.xCoord - MOON_WHEEL_IMAGE_SIZE / 2,
         posY = MOON_WHEEL_CENTER.yCoord - MOON_WHEEL_IMAGE_SIZE / 2,
         width = MOON_WHEEL_IMAGE_SIZE, height = MOON_WHEEL_IMAGE_SIZE,
-        // moonwheel needs to be lowercase on linux and mac systems
+        // moonwheel needs to be lowercase on linux and Mac systems
         visual = ImageVisual("gameScene/moonwheel.png")
     )
 

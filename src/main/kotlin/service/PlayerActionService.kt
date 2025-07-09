@@ -1,7 +1,16 @@
 package service
 
-import entity.*
+import entity.Player
+import entity.NovaLunaGame
+import entity.MoonWheel
+import entity.Tile
+import entity.TileColor
+import entity.TileTask
+import service.bot.THREE_TILES
 import tools.aqua.bgw.util.Coordinate
+
+const val MOON_WHEEL_SLOTS = 12
+const val MOON_FACE_SLOTS = 24
 
 /**
  * This class provides functionality related to possible player actions.
@@ -35,7 +44,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         checkNotNull(currentGame) { "No game is currently running!" }
 
         // MoonWheel always has to have 12 Slots which are either filled with a tile or null
-        require(currentGame.moonWheel.slots.size == 12) { "Moon Wheel is not set correctly!" }
+        require(currentGame.moonWheel.slots.size == MOON_WHEEL_SLOTS) { "Moon Wheel is not set correctly!" }
 
         // count how many slots contain tiles and not null
         var tileCounter = 0
@@ -44,13 +53,13 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
                 tileCounter++
             }
         }
-        require(tileCounter < 3) {
+        require(tileCounter < THREE_TILES) {
             "Selection Track may only be filled when only 0-2 tiles remain!"
         }
 
         // go through every slot in the moon wheel, starting from the meeple position + 1
-        var i = (currentGame.moonWheel.meeplePosition + 1) % 12
-        repeat(11) {
+        var i = (currentGame.moonWheel.meeplePosition + 1) % MOON_WHEEL_SLOTS
+        repeat(times = 11) {
             if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.isNotEmpty()) {
                 currentGame.moonWheel.slots.removeAt(i)
                 currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeLast())
@@ -58,10 +67,10 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
                     currentGame.trackRefilled = true
                 }
             }
-            i = (i + 1) % 12
+            i = (i + 1) % MOON_WHEEL_SLOTS
         }
 
-        // TODO: Game Log
+        // TODO Game Log
 
         onAllRefreshables {
             refreshAfterSelectionTrackFilled()
@@ -91,9 +100,9 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         val game = rootService.currentGame
         checkNotNull(game) { "No game started yet." }
 
-        require(game.moonWheel.slots.size == 12) {"Moon Wheel must have 12 slots."}
-        require(game.moonWheel.meeplePosition in 0..11) {"Meeple position is not valid"}
-        require(chosenSlot in 0..11) {"Chosen slot is not valid"}
+        require(game.moonWheel.slots.size == MOON_WHEEL_SLOTS) {"Moon Wheel must have 12 slots."}
+        require(game.moonWheel.meeplePosition in 0..MOON_WHEEL_SLOTS-1) {"Meeple position is not valid"}
+        require(chosenSlot in 0..MOON_WHEEL_SLOTS-1) {"Chosen slot is not valid"}
         require(chosenSlot != game.moonWheel.meeplePosition) {"Chosen slot must be different from Meeple position"}
 
         val currentPlayer = game.players[game.currentPlayer]
@@ -111,7 +120,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             //Update players height
             for (player in game.players) {
                 if (player != currentPlayer) {
-                    if (player.travelledDistance % 24 == currentPlayer.travelledDistance % 24) {
+                    if(player.travelledDistance % MOON_FACE_SLOTS == currentPlayer.travelledDistance % MOON_FACE_SLOTS){
                         currentPlayer.height++
                     }
                 }
@@ -121,7 +130,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             onAllRefreshables { refreshAfterTileChosen(chosenTile) }
         }
         //Chosen tile is not valid
-        else { throw IllegalArgumentException("Chosen tile is not valid.") }
+        //else { throw IllegalArgumentException("Chosen tile is not valid.") }
 
     }
 
@@ -436,10 +445,10 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
     private fun isInNextThreeTiles(slots: MutableList<Tile?>, meeplePosition: Int, chosenSlot: Int): Boolean {
 
-        var currentSlot = (meeplePosition + 1) % 12
+        var currentSlot = (meeplePosition + 1) % MOON_WHEEL_SLOTS
         var notEmptySlots = 0
         //Loop ends if there are 3 not empty slots before the chosen slot or if [currentSlot] reached the [meeplePosition]
-        while (notEmptySlots < 3 && currentSlot != meeplePosition) {
+        while (notEmptySlots < THREE_TILES && currentSlot != meeplePosition) {
             //Chosen slot is valid
             if (currentSlot == chosenSlot) {
                 return true
@@ -447,7 +456,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             if (slots[currentSlot] != null) {
                 notEmptySlots++
             }
-            currentSlot = (currentSlot + 1) % 12
+            currentSlot = (currentSlot + 1) % MOON_WHEEL_SLOTS
         }
         //Chosen slot is not valid
         return false
