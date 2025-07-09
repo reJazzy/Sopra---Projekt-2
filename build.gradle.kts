@@ -67,3 +67,4 @@ ignoreClassesInCoverageReport("") // Add any class you want to ignore here
 tasks.clean {
     delete.add("public")
 }
+

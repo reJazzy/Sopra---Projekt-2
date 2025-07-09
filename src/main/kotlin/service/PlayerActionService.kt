@@ -54,7 +54,9 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.isNotEmpty()) {
                 currentGame.moonWheel.slots.removeAt(i)
                 currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeLast())
-                currentGame.trackRefilled = true
+                if(rootService.networkService.connectionState == ConnectionState.MY_TURN) {
+                    currentGame.trackRefilled = true
+                }
             }
             i = (i + 1) % 12
         }
@@ -180,13 +182,13 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
                 break
             }
         }
-        if (!isThereANeighbor && board.isNotEmpty()){
-            throw IllegalArgumentException("Selected place is not orthogonal to an existing tile")
-        }
-
         //Check if place is already forgiven
         if (selectedPlace in boardCoordinates){
             throw IllegalArgumentException("Selected place has already a tile")
+        }
+
+        if (!isThereANeighbor && board.isNotEmpty()){
+            throw IllegalArgumentException("Selected place is not orthogonal to an existing tile")
         }
 
         // placing the tile in players board

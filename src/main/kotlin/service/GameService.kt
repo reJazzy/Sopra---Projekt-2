@@ -2,6 +2,7 @@ package service
 
 import entity.*
 import java.io.File
+import java.lang.Thread.sleep
 
 /**
  * Service layer class that provides the logic for actions not directly related to a single player.
@@ -134,7 +135,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         onAllRefreshables {
             refreshAfterGameStart()
         }
-        rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+
+        if(!game.networkGame) {
+            rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+        }
     }
 
     /**
@@ -265,7 +269,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         //if the moon wheel is empty fill it back up from the draw stack
-        if (game.moonWheel.slots.all { it == null }) {
+        if (game.moonWheel.slots.all { it == null } && !game.networkGame) {
             rootService.playerActionService.fillSelectionTrack()
         }
 
@@ -284,6 +288,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             val leastTravelledPlayer = game.players.minBy { it.travelledDistance }
             game.currentPlayer = game.players.indexOf(leastTravelledPlayer)
         }
+
         /* if currentGame is a networkGame and the player that calls the function is on his turn, sendTurn */
         if (game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
             val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
@@ -298,6 +303,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             // set trackRefilled to false again
             game.trackRefilled = false
         }
+
+        sleep(10)
         onAllRefreshables { refreshAfterSwitchTurn() }
     }
 
@@ -339,6 +346,21 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         val game = rootService.currentGame
         // Precondition
         check(game != null) { "There is no game running!" }
+
+        /* if currentGame is a networkGame and the player that calls the function is on his turn, sendTurn */
+        if (game.networkGame && rootService.networkService.connectionState == ConnectionState.MY_TURN) {
+            val (tile, coordinate) = game.lastPlacedTile ?: error("No tile was placed yet.")
+
+            rootService.networkService.sendTurn(
+                tile.id,
+                coordinate.xCoord.toInt(),
+                coordinate.yCoord.toInt(),
+                game.trackRefilled
+            )
+
+            // set trackRefilled to false again
+            game.trackRefilled = false
+        }
 
         val placement = game.players.sortedWith(
             compareBy<Player> { it.tokens }

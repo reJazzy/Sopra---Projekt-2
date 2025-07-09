@@ -62,7 +62,6 @@ interface Refreshable {
 
     /**
      * Called after a player joins or leaves the host menu scene
-     * TODO: Implementierung in GUI fehlt noch
      */
     fun refreshHostMenuScene() {}
 
