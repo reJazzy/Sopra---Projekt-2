@@ -94,7 +94,7 @@ class JoinMenuScene(private val rootService: RootService) : MenuScene(width = 19
             val selectedPlayerType = playerModes[selectedPlayerModeIndex]
             rootService.networkService.client?.playerType = selectedPlayerType
             // Switch to WaitingMenuScene
-            NovaLunaApplication.showMenuScene(WaitingMenuScene(rootService))
+            NovaLunaApplication.showMenuScene(WaitingMenuScene())
         }
     }
 

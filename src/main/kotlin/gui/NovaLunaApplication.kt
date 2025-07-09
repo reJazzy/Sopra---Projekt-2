@@ -5,7 +5,7 @@ import service.RootService
 import service.Refreshable
 
 import tools.aqua.bgw.core.BoardGameApplication
-import tools.aqua.bgw.core.WindowMode
+// import tools.aqua.bgw.core.WindowMode
 import tools.aqua.bgw.util.Font
 
 /**
@@ -30,7 +30,7 @@ object NovaLunaApplication : BoardGameApplication("Nova Luna",
     private val hostMenuScene1 = HostMenuScene1(rootService)
     private val hostMenuScene2 = HostMenuScene2(rootService, sessionID)
     private val joinMenuScene = JoinMenuScene(rootService)
-    private val waitingMenuScene = WaitingMenuScene(rootService)
+    private val waitingMenuScene = WaitingMenuScene()
     private val localMenuScene1 = LocalMenuScene1(rootService)
     private val localMenuScene2 = LocalMenuScene2(rootService)
     private val gameScene = GameScene(rootService)
