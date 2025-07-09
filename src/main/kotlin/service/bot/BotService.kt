@@ -1,6 +1,10 @@
 package service.bot
 
-import entity.*
+import entity.PlayerType
+import entity.Tile
+import entity.Player
+import entity.TileColor
+import service.MOON_WHEEL_SLOTS
 import service.RootService
 import tools.aqua.bgw.util.Coordinate
 import kotlin.random.Random
@@ -8,6 +12,7 @@ import kotlin.random.Random
 const val COST_WEIGHT = 1
 const val GOAL_WEIGHT = 1
 const val COLOR_WEIGHT = 1
+const val THREE_TILES = 3
 
 /**
  * This class provides functionality related to bot actions.
@@ -88,11 +93,11 @@ class BotService(private val rootService: RootService) {
             drawPile.addAll(currentGame.drawPile)
 
             // simulate the refilling of the moonWheel
-            var i = (currentGame.moonWheel.meeplePosition + 1) % 12
+            var i = (currentGame.moonWheel.meeplePosition + 1) % MOON_WHEEL_SLOTS
 
-            repeat(3) {
+            repeat(times = 3) {
                 availableTilesWithRefill.add(currentGame.moonWheel.slots[i])
-                i = (i + 1) % 12
+                i = (i + 1) % MOON_WHEEL_SLOTS
             }
             for (j in availableTilesWithRefill.indices) {
                 if (availableTilesWithRefill[j] == null) {
@@ -102,7 +107,7 @@ class BotService(private val rootService: RootService) {
             // remove empty tiles if the drawPile does not have enough tiles to refill the entire wheel.
             availableTilesWithRefill.removeAll { it == null }
         }
-        // scores are lists of triple that contain (Placed tile, optimal coordinate for tile, score of tile at coord.
+        // scores are lists of triple that contain (Placed tile, optimal coordinate for tile, score of tile at coord.)
         val scoreNoRefill = mutableListOf<Triple<Tile, Coordinate, Int>>()
         val scoreWithRefill = mutableListOf<Triple<Tile, Coordinate, Int>>()
 
@@ -156,7 +161,7 @@ class BotService(private val rootService: RootService) {
         currentGame.moonWheel.slots.forEach { tile ->
             if (tile != null) tileCounter++
         }
-        return tileCounter < 3
+        return tileCounter < THREE_TILES
     }
 
     /**
@@ -168,15 +173,15 @@ class BotService(private val rootService: RootService) {
 
         val availableTiles: MutableList<Tile?> = mutableListOf()
         var countTiles = 0
-        var i = (currentGame.moonWheel.meeplePosition + 1) % 12
+        var i = (currentGame.moonWheel.meeplePosition + 1) % MOON_WHEEL_SLOTS
 
-        repeat(11) {
+        repeat(times = 11) {
             if (currentGame.moonWheel.slots[i] != null) {
                 availableTiles.add(currentGame.moonWheel.slots[i])
                 countTiles++
             }
-            if (countTiles == 3) return availableTiles
-            i = (i + 1) % 12
+            if (countTiles == THREE_TILES) return availableTiles
+            i = (i + 1) % MOON_WHEEL_SLOTS
         }
         return availableTiles
     }
