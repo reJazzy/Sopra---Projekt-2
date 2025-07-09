@@ -27,9 +27,6 @@ class BotService(private val rootService: RootService) {
             doRandomTurn()
         } else if (player == PlayerType.HARD_BOT) {
             doHardTurn()
-        } else {
-            println(player)
-            return
         }
     }
 

@@ -137,7 +137,6 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         if(!game.networkGame) {
-            println("Bot is doing a turn")
             rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
         }
     }

@@ -135,7 +135,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             playerNames = playerList.map { it.name },
             playerColors = playerList.map { it.playerColor },
             playerBotType = playerList.map {
-                println(client?.playerType)
                 when (it.playerType) {
                     PlayerType.RANDOM_BOT -> 1
                     PlayerType.HARD_BOT -> 2
@@ -176,8 +175,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             rootService.networkService.client?.playerType == PlayerType.HARD_BOT) {
             rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
         }
-
-        println(">>> InitMessage sent to all players!")
     }
 
     /**
@@ -199,7 +196,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             message.players.map { reverseConvertColor(it.color) },
             message.players.map {
                 if(it.name == client?.playerName) {
-                    println("<<< Playertype is: ${client?.playerType}")
                     when (client?.playerType) {
                         PlayerType.RANDOM_BOT -> 1
                         PlayerType.HARD_BOT -> 2
@@ -249,7 +245,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         val game = checkNotNull(rootService.currentGame) {
             "Game is null during network playthrough – this shouldn't happen."
         }
-        println("The currentPlayer is: ${game.players[game.currentPlayer].name}")
 
         val message = TurnMessage(tileID, x, y, refillTrack)
         client?.sendGameActionMessage(message)
@@ -266,7 +261,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * @param message [TurnMessage] (please look up yourself what data it contains)
      */
     fun receiveTurn(message: TurnMessage) {
-        println(">>> receiveTurn called for ${client?.playerName}")
 
         check(connectionState == ConnectionState.OPPONENT) {
             "Currently not expecting an opponent's turn."
@@ -292,11 +286,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)
         }
 
-        println(">>> old currentPlayer = ${game.players[game.currentPlayer].name}")
-
         rootService.gameService.switchTurn()
-
-        println(">>> new currentPlayer = ${game.players[game.currentPlayer].name}")
 
         updateStateAfterTurn(game)
     }
@@ -319,7 +309,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * and display all players, that are connected to the given session (before actually starting the game).
      */
     fun updateHostMenuScene() {
-        println("UpdateHost wurde gecallt")
         onAllRefreshables {
             refreshHostMenuScene()
         }
@@ -353,16 +342,9 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
     }
 
     private fun updateStateAfterTurn(game: NovaLunaGame) {
-        println(">>> currentPlayer name is ${game.players[game.currentPlayer].name}")
-        println(">>> checking state for player ${client?.playerName}")
-
         if(game.players[game.currentPlayer].name == client?.playerName) {
-            println(">>> I am the current player. Setting MY_TURN")
-
             updateConnectionState(ConnectionState.MY_TURN)
         } else {
-            println(">>> I am not the current player. Setting OPPONENT")
-
             updateConnectionState(ConnectionState.OPPONENT)
         }
     }

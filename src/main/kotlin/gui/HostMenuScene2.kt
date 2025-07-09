@@ -160,10 +160,8 @@ class HostMenuScene2(private val rootService: RootService, sessionID: String) : 
     private fun addConnectedPlayers(otherPlayers : List<String>?) {
         if (otherPlayers == null) return
 
-        println(">>> entering addConnectedPlayers")
         otherPlayers.forEach { name ->
             addPlayer(name)
-            println(joinedPlayers)
         }
 
         validateInputs()
@@ -174,10 +172,8 @@ class HostMenuScene2(private val rootService: RootService, sessionID: String) : 
      * choose the player color.
      */
     override fun refreshHostMenuScene() {
-        println("refresh wurde gecallt")
         if(rootService.networkService.connectionState != ConnectionState.WAITING_FOR_GUEST) return
         NovaLunaApplication.showMenuScene(this)
-        println("refreshHostMenuScene CALLED on ${this.hashCode()}")
         // Clean previous player labels/buttons
         joinedPlayerLabels.values.forEach { removeComponents(it) }
         colorButtons.values.forEach { removeComponents(it) }
@@ -238,9 +234,7 @@ class HostMenuScene2(private val rootService: RootService, sessionID: String) : 
      * Function to get the relevant data for the game set up (start buttons with or without random order)
      */
     private fun collectPlayerData(): List<Player>? {
-        println(rootService.networkService.client?.playerName)
         val clientName = rootService.networkService.client?.playerName
-        println(rootService.networkService.client?.playerType)
         val clientType = rootService.networkService.client?.playerType
 
         // Reduce number of return statements for detekt
