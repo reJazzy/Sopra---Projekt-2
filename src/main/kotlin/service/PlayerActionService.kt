@@ -233,7 +233,8 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
         game.lastPlacedTile = Pair(selectedTile, selectedPlace)
 
-        //TODO game log
+        //TODO
+        // game log
 
         if(!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
 

@@ -133,7 +133,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         )
     }
 
-
     // Draw pile and count
     private val drawPile = Button(
         posX = MOON_WHEEL_CENTER.xCoord - DRAW_PILE_SIZE/2, posY = MOON_WHEEL_CENTER.yCoord - DRAW_PILE_SIZE/2,
@@ -155,54 +154,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     // Current player tile board
     private var playerTileGrid: GridPane<TokenView>
     private var playerTileBoard: CameraPane<GridPane<TokenView>>
-
-    private fun initPlayerTileBoard(noOfPlayers: Int): CameraPane<GridPane<TokenView>> {
-        val gridSize = when (noOfPlayers) {
-            2 -> TWO_PLAYER_BOARD
-            THREE_PLAYERS -> THREE_PLAYER_BOARD
-            FOUR_PLAYERS -> FOUR_PLAYER_BOARD
-            else -> error("Only 2–4 players supported, but was $noOfPlayers")
-        }
-
-        // Grid
-        playerTileGrid = GridPane(
-            posX = 0, posY = 0,
-            columns = gridSize, rows = gridSize,
-            spacing = 2.0,
-            layoutFromCenter = true
-        )
-
-        // Board
-        for (x in 0 until gridSize) {
-            for (y in 0 until gridSize) {
-                playerTileGrid[x, y] = TokenView(
-                    width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
-                    visual = ColorVisual(Color("#181929"))
-                ).apply {
-                    onMouseClicked = {
-                        if (selectedTile != null) {
-                            val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
-                            rootService.playerActionService.placeTile(coord, selectedTile!!)
-                            selectedTile = null
-                        }
-                    }
-                }
-            }
-        }
-
-        // CameraPane around grid
-        return CameraPane(
-            posX = 895, posY = 146,
-            width = PLAYER_TILE_BOARD_SIZE_W, height = PLAYER_TILE_BOARD_SIZE_H,
-            visual = ColorVisual(Color("#A2B3F6")),
-            limitBounds = false,
-            target = playerTileGrid
-        ).apply {
-            interactive = true
-            zoom = 1.0
-            pan(gridSize / 2.toDouble(), gridSize / 2.toDouble(), smooth = false)
-        }
-    }
 
     // Current player's name and remaining number of tokens
     // Label that displays the currentConnectionState
@@ -336,6 +287,84 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
     // Overlay with opponents tiles / draw pile
     private val overlayComponents = mutableListOf<ComponentView>()
+
+    // Initialise the scene with all its components
+    init {
+        background = ImageVisual("background_transparent.jpg")
+
+        // Dummys for player tile board (-> initialised in refreshAfterGameStart)
+        playerTileGrid = GridPane<TokenView>(
+            posX = 0, posY = 0,
+            columns = 1, rows = 1,
+        )
+        playerTileBoard = CameraPane(
+            posX = 0, posY = 0,
+            width = 1.0, height = 1.0,
+            target = playerTileGrid
+        )
+
+        addComponents(
+            refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
+            simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel,
+            switchTurnButton, moonWheelView, drawPile, drawPileCount, promptLabel
+        )
+
+        refreshAfterGameStart()
+    }
+
+    private fun initPlayerTileBoard(noOfPlayers: Int): CameraPane<GridPane<TokenView>> {
+        val gridSize = when (noOfPlayers) {
+            2 -> TWO_PLAYER_BOARD
+            THREE_PLAYERS -> THREE_PLAYER_BOARD
+            FOUR_PLAYERS -> FOUR_PLAYER_BOARD
+            else -> error("Only 2–4 players supported, but was $noOfPlayers")
+        }
+
+        // Grid
+        playerTileGrid = GridPane(
+            posX = 0, posY = 0,
+            columns = gridSize, rows = gridSize,
+            spacing = 2.0,
+            layoutFromCenter = true
+        )
+
+        // Board
+        for (x in 0 until gridSize) {
+            for (y in 0 until gridSize) {
+                playerTileGrid[x, y] = TokenView(
+                    width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
+                    visual = ColorVisual(Color("#181929"))
+                ).apply {
+                    onMouseClicked = {
+                        selectedTile?.let { tile ->
+                            val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
+                            rootService.playerActionService.placeTile(coord, tile)
+                            selectedTile = null
+                        }
+//                        if (selectedTile != null) {
+//                            val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
+//                            rootService.playerActionService.placeTile(coord, selectedTile!!)
+//                            selectedTile = null
+//                        }
+                    }
+                }
+            }
+        }
+
+        // CameraPane around grid
+        return CameraPane(
+            posX = 895, posY = 146,
+            width = PLAYER_TILE_BOARD_SIZE_W, height = PLAYER_TILE_BOARD_SIZE_H,
+            visual = ColorVisual(Color("#A2B3F6")),
+            limitBounds = false,
+            target = playerTileGrid
+        ).apply {
+            interactive = true
+            zoom = 1.0
+            pan(gridSize / 2.toDouble(), gridSize / 2.toDouble(), smooth = false)
+        }
+    }
+
     private fun hidePane() {
         if (overlayComponents.isEmpty()) return
         //removeComponents(*overlayComponents.toTypedArray())
@@ -381,30 +410,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         //addComponents(*overlayComponents.toTypedArray())
         for (component in overlayComponents) { addComponents(component) }
-    }
-
-    // Initialise the scene with all its components
-    init {
-        background = ImageVisual("background_transparent.jpg")
-
-        // Dummys for player tile board (-> initialised in refreshAfterGameStart)
-        playerTileGrid = GridPane<TokenView>(
-            posX = 0, posY = 0,
-            columns = 1, rows = 1,
-        )
-        playerTileBoard = CameraPane(
-            posX = 0, posY = 0,
-            width = 1.0, height = 1.0,
-            target = playerTileGrid
-        )
-
-        addComponents(
-            refillButton, undoButton, redoButton, saveGameButton, simulationSpeedSlowButton,
-            simulationSpeedNormalButton, simulationSpeedFastButton, currentPlayerLabel,
-            switchTurnButton, moonWheelView, drawPile, drawPileCount, promptLabel
-        )
-
-        refreshAfterGameStart()
     }
 
     override fun refreshAfterGameStart() {
@@ -492,7 +497,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             TokenView(
                 posX = base.xCoord - TOKEN_SIZE/2 + index * 3.0, posY = base.yCoord - TOKEN_SIZE/2 + index * 3.0,
                 width = TOKEN_SIZE, height = TOKEN_SIZE,
-                visual = tokenVisuals[player.playerColor]!!
+                visual = tokenVisuals[player.playerColor] ?: return
             ).apply { isDisabled = true }.also { playerTokenSlots += meeplePos }
         }
         tokenVis.asReversed().forEach { addComponents(it) }

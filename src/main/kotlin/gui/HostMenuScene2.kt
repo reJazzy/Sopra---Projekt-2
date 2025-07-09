@@ -207,7 +207,7 @@ class HostMenuScene2(private val rootService: RootService, sessionID: String) : 
 
         colorIndices[playerName] = nextIndex
         playerColors[playerName] = nextColor
-        colorButtons[playerName]?.visual = ImageVisual(colorImages[nextColor]!!)
+        colorButtons[playerName]?.visual = ImageVisual(colorImages[nextColor] ?: return)
 
         validateInputs()
     }
@@ -294,7 +294,7 @@ class HostMenuScene2(private val rootService: RootService, sessionID: String) : 
         val colorButton = Button(
             posX = 1158, posY = posY + 32,
             width = 70, height = 70,
-            visual = ImageVisual(colorImages[PlayerColor.WHITE]!!)
+            visual = ImageVisual(colorImages[PlayerColor.WHITE] ?: return)
         ).apply {
             onMouseClicked = {
                 cycleColor(name)
