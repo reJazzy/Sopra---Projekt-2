@@ -68,7 +68,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         // Initializing tiles from given resource file.
         val tilePile: MutableList<Tile> = mutableListOf()
-        val tileFile = File("src/main/resources/nl_tiles.csv")
+        val tileFile = File("nl_tiles.csv")
         tileFile.forEachLine { line ->
             val tileInformation = line.split(",")
             require(tileInformation.size == 6) { "Incorrect number of parameters detected in resource file." }
