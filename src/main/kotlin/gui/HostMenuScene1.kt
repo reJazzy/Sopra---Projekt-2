@@ -22,6 +22,20 @@ import tools.aqua.bgw.core.Alignment
  */
 class HostMenuScene1(private val rootService: RootService) : MenuScene(width = 1920, height = 1080), Refreshable {
 
+    // Available player modes
+    val playerModes = listOf(
+        PlayerType.NETWORK,
+        PlayerType.RANDOM_BOT,
+        PlayerType.HARD_BOT
+    )
+
+    // Map images to player mode
+    val playerModeImages = mapOf(
+        PlayerType.NETWORK to "hostMenuScene/player.png",
+        PlayerType.RANDOM_BOT to "hostMenuScene/randomBot.png",
+        PlayerType.HARD_BOT to "hostMenuScene/hardBot.png"
+    )
+
     // Title of the scene
     private val hostOnlineGameTitle = Label(
         text = "Host Online Game",
@@ -80,13 +94,6 @@ class HostMenuScene1(private val rootService: RootService) : MenuScene(width = 1
         visual = ImageVisual("hostMenuScene/hostButton.png")
     ).apply {
         onMouseClicked = {
-            // PlayerType
-            val playerModes = listOf(
-                PlayerType.NETWORK,
-                PlayerType.RANDOM_BOT,
-                PlayerType.HARD_BOT
-            )
-
             // Host game
             if(enterNameButton.text.trim().isNotEmpty() && setSessionID.text.trim().isNotEmpty()) {
                 rootService.networkService.hostGame(secret = "neumond25",
@@ -114,20 +121,6 @@ class HostMenuScene1(private val rootService: RootService) : MenuScene(width = 1
      * Function select the player mode and display the icon
      */
     private fun selectPlayerMode() {
-        // Available player modes
-        val playerModes = listOf(
-            PlayerType.NETWORK,
-            PlayerType.RANDOM_BOT,
-            PlayerType.HARD_BOT
-        )
-
-        // Map images to player mode
-        val playerModeImages = mapOf(
-            PlayerType.NETWORK to "hostMenuScene/player.png",
-            PlayerType.RANDOM_BOT to "hostMenuScene/randomBot.png",
-            PlayerType.HARD_BOT to "hostMenuScene/hardBot.png"
-        )
-
         // Iterate through modes
         selectedPlayerModeIndex = (selectedPlayerModeIndex + 1) % playerModes.size
         botButton.visual = ImageVisual(playerModeImages.getValue(playerModes[selectedPlayerModeIndex]))
