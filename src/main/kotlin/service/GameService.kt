@@ -154,7 +154,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             refreshAfterGameStart()
         }
 
-        if(!game.networkGame) {
+        if (!game.networkGame) {
             rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
         }
     }
@@ -167,62 +167,38 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         tileTask2: String, tileTask3: String
     ): Tile {
         val id = tileId.toInt()
-        val color = when (tileColor) {
-            "cyan" -> TileColor.CYAN
-            "blue" -> TileColor.BLUE
-            "red" -> TileColor.RED
-            "yellow" -> TileColor.YELLOW
-            else -> null
-        }
-        checkNotNull(color) { "Not a supported tile color." }
+        val color = parseTileColor(tileColor)
         val cost = tileCost.toInt()
 
-        val task1 = TileTask()
-        if (tileTask1 != "") {
-            tileTask1.toList().forEach { char ->
-                val taskColor = when (char) {
-                    'c' -> TileColor.CYAN
-                    'b' -> TileColor.BLUE
-                    'r' -> TileColor.RED
-                    'y' -> TileColor.YELLOW
-                    else -> null
-                }
-                checkNotNull(taskColor) { "Not a supported task color" }
-                task1.tileDots.add(taskColor)
-            }
-        } else task1.isSolved = false
-
-        val task2 = TileTask()
-        if (tileTask2 != "") {
-            tileTask2.toList().forEach { char ->
-                val taskColor = when (char) {
-                    'c' -> TileColor.CYAN
-                    'b' -> TileColor.BLUE
-                    'r' -> TileColor.RED
-                    'y' -> TileColor.YELLOW
-                    else -> null
-                }
-                checkNotNull(taskColor) { "Not a supported task color" }
-                task2.tileDots.add(taskColor)
-            }
-        } else task2.isSolved = false
-
-        val task3 = TileTask()
-        if (tileTask3 != "") {
-            tileTask3.toList().forEach { char ->
-                val taskColor = when (char) {
-                    'c' -> TileColor.CYAN
-                    'b' -> TileColor.BLUE
-                    'r' -> TileColor.RED
-                    'y' -> TileColor.YELLOW
-                    else -> null
-                }
-                checkNotNull(taskColor) { "Not a supported task color" }
-                task3.tileDots.add(taskColor)
-            }
-        } else task3.isSolved = false
+        val task1 = buildTask(tileTask1)
+        val task2 = buildTask(tileTask2)
+        val task3 = buildTask(tileTask3)
 
         return Tile(id, cost, task1, task2, task3, color)
+    }
+
+    private fun parseTileColor(color: String): TileColor {
+        return when (color) {
+            "cyan", "c" -> TileColor.CYAN
+            "blue", "b" -> TileColor.BLUE
+            "red", "r" -> TileColor.RED
+            "yellow", "y" -> TileColor.YELLOW
+            else -> throw IllegalArgumentException("Not a supported color: $color")
+        }
+    }
+
+    private fun buildTask(task: String): TileTask {
+        val builtTask = TileTask()
+        if (task != "") {
+            task.toList().forEach { char ->
+                val taskColor = parseTileColor(char.toString())
+                builtTask.tileDots.add(taskColor)
+            }
+        } else {
+            builtTask.isSolved = false
+        }
+
+        return builtTask
     }
 
     /**
