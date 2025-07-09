@@ -285,7 +285,8 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             "Tile with ID ${message.tileId} not found on moon wheel."
         }
 
-        val tile = game.moonWheel.slots[index]!!
+        val tile = game.moonWheel.slots[index]
+        checkNotNull(tile)
         rootService.playerActionService.chooseTile(index)
         if(!(message.x == 0 && message.y == 0)) {
             rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)

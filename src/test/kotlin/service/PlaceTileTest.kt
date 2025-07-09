@@ -636,4 +636,50 @@ class PlaceTileTest {
         println("Zug 4 beendet")
     }
 
+    @Test
+    fun testPlaceTileTileWithoutTasks(){
+        val game = rootService.currentGame
+        checkNotNull(game)
+
+        val player = game.players[game.currentPlayer]
+
+        val coordinate1 = Coordinate(0, 0)
+        val tile1 = Tile(
+            0,
+            1,
+            TileTask(false, mutableListOf()),
+            null,
+            null,
+            TileColor.YELLOW
+        )
+        player.playerTileBoard[coordinate1] = tile1
+
+        val coordinate2 = Coordinate(1, 0)
+        val tile2 = Tile(
+            1,
+            1,
+            TileTask(false, mutableListOf()),
+            null,
+            null,
+            TileColor.YELLOW
+        )
+        rootService.playerActionService.placeTile(coordinate2, tile2)
+
+        val coordinate3 = Coordinate(2, 0)
+        val tile3 = Tile(
+            1,
+            1,
+            TileTask(false, mutableListOf(TileColor.YELLOW)),
+            null,
+            null,
+            TileColor.CYAN
+        )
+        rootService.playerActionService.placeTile(coordinate3, tile3)
+
+        assertEquals(false,tile1.task1!!.isSolved)
+        assertEquals(false,tile2.task1!!.isSolved)
+        assertEquals(true,tile3.task1!!.isSolved)
+        assertEquals(19, player.tokens)
+    }
+
 }

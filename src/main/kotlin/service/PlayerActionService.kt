@@ -312,34 +312,40 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
                 //For every color, recursive call for countNeighbors and add a count to each color count
                 if (color == TileColor.RED){
-                    if (neighborCoordinate !in visitedRed && game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
+                    if (neighborCoordinate !in visitedRed &&
+                        game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
                         redCount += countNeighbors(neighborCoordinate, color, visitedRed)
                     }
                 }
                 if (color == TileColor.YELLOW){
-                    if (neighborCoordinate !in visitedYellow && game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
+                    if (neighborCoordinate !in visitedYellow &&
+                        game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
                         yellowCount += countNeighbors(neighborCoordinate, color, visitedYellow)
                     }
                 }
                 if (color == TileColor.CYAN){
-                    if (neighborCoordinate !in visitedCyan && game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
+                    if (neighborCoordinate !in visitedCyan &&
+                        game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
                         cyanCount += countNeighbors(neighborCoordinate, color, visitedCyan)
                     }
                 }
                 if (color == TileColor.BLUE){
-                    if (neighborCoordinate !in visitedBlue && game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
+                    if (neighborCoordinate !in visitedBlue &&
+                        game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]?.tileColor == color){
                         blueCount += countNeighbors(neighborCoordinate, color, visitedBlue)
                     }
                 }
             }
         }
 
+        val allTaskFulfilled : Boolean = redCount>=redDotsAmount &&
+                yellowCount>=yellowDotsAmount &&
+                cyanCount>=cyanDotsAmount &&
+                blueCount>=blueDotsAmount
+
         //Check if you have the amount of all dots in each color in a task
         if ((redDotsAmount+blueDotsAmount+yellowDotsAmount+cyanDotsAmount)>0 &&
-            redCount>=redDotsAmount &&
-            yellowCount>=yellowDotsAmount &&
-            cyanCount>=cyanDotsAmount &&
-            blueCount>=blueDotsAmount &&
+            allTaskFulfilled &&
             game.players[game.currentPlayer].tokens > 0
         ) {
             //Set task to solved

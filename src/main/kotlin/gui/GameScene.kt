@@ -74,6 +74,8 @@ const val GRID_HEIGHT = 880.0
  */
 class GameScene(private val rootService: RootService) : BoardGameScene(width = 1920, height = 1080), Refreshable {
 
+    private var simulationSpeed: Int = NORMAL_SIMULATION_SPEED // [ms]; default = normal speed
+
     // Tiles
     private val tileViews: BidirectionalMap<Tile, TokenView> = BidirectionalMap()
 
@@ -404,7 +406,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         refreshAfterGameStart()
     }
 
-    private var simulationSpeed: Int = NORMAL_SIMULATION_SPEED // [ms]; default = normal speed
     override fun refreshAfterGameStart() {
         // Get information about current game and players
         val game = rootService.currentGame ?: return
