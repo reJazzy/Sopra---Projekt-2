@@ -17,9 +17,9 @@ const val THREE_TILES = 3
  * A higher COLOR_WEIGHT will make the bot more likely to pick a tile
  *          of a color that appears often in their tasks
  */
-const val COST_WEIGHT= 1.0/7
+const val COST_WEIGHT = 1.0 / 7
 const val GOAL_WEIGHT = 2
-const val COLOR_WEIGHT = 1.0/10
+const val COLOR_WEIGHT = 1.0 / 10
 
 /**
  * This class provides functionality related to bot actions.
@@ -69,7 +69,7 @@ class BotService(private val rootService: RootService) {
         rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(chosenTile))
 
         // does not place tile if it's at (0, 0) cause placement is already done in refreshAfterTileChosen()
-        if(randomCoordinate != Coordinate(0,0)) {
+        if (randomCoordinate != Coordinate(0, 0)) {
             rootService.playerActionService.placeTile(
                 randomCoordinate,
                 chosenTile
@@ -90,71 +90,88 @@ class BotService(private val rootService: RootService) {
         checkNotNull(currentGame) { "No game is currently running." }
 
         // contains all valid tiles the bot can choose
-        val availableTilesNoRefill = nextThreeTiles()
+        val availableTilesNoRefill = nextThreeTiles().filterNotNull()
         // will contain all valid tiles the bot can choose AFTER refilling the wheel.
-        val availableTilesWithRefill = mutableListOf<Tile?>()
+        val availableTilesWithRefill = if (canRefill()) simulateRefill() else emptyList()
 
-        if (canRefill()) {
-            // create deep copy of drawPile so we don't influence the game state
-            val drawPile = mutableListOf<Tile>()
-            drawPile.addAll(currentGame.drawPile)
-
-            // simulate the refilling of the moonWheel
-            var i = (currentGame.moonWheel.meeplePosition + 1) % MOON_WHEEL_SLOTS
-
-            repeat(times = 3) {
-                availableTilesWithRefill.add(currentGame.moonWheel.slots[i])
-                i = (i + 1) % MOON_WHEEL_SLOTS
-            }
-            for (j in availableTilesWithRefill.indices) {
-                if (availableTilesWithRefill[j] == null) {
-                    if (drawPile.isNotEmpty()) availableTilesWithRefill[j] = drawPile.removeLast()
-                }
-            }
-            // remove empty tiles if the drawPile does not have enough tiles to refill the entire wheel.
-            availableTilesWithRefill.removeAll { it == null }
-        }
         // scores are lists of triple that contain (Placed tile, optimal coordinate for tile, score of tile at coord).
-        val scoreNoRefill = mutableListOf<Triple<Tile, Coordinate, Double>>()
-        val scoreWithRefill = mutableListOf<Triple<Tile, Coordinate, Double>>()
+        val scoreNoRefill = evaluateTiles(availableTilesNoRefill)
+        val scoreWithRefill = evaluateTiles(availableTilesWithRefill)
 
-        // evaluate the scores for both availableTile lists
-        for (tile in availableTilesNoRefill) {
-            checkNotNull(tile)
-            val tileGainNoRefill = evaluateTileGain(tile)
-            scoreNoRefill.add(Triple(tile, tileGainNoRefill.first, tileGainNoRefill.second))
-        }
-        for (tile in availableTilesWithRefill) {
-            checkNotNull(tile)
-            val tileGainWithRefill = evaluateTileGain(tile)
-            scoreWithRefill.add(Triple(tile, tileGainWithRefill.first, tileGainWithRefill.second))
-        }
+        // select the best available tile and place it at the best possible coordinate
+        selectAndPlaceBestTile(scoreNoRefill, scoreWithRefill)
 
-        // extract the triple with the highest score among our score lists
+        rootService.gameService.switchTurn()
+    }
+
+    private fun simulateRefill(): List<Tile> {
+        val refillTiles = mutableListOf<Tile?>()
+
+        val currentGame = rootService.currentGame
+        checkNotNull(currentGame) { "No game is currently running." }
+
+        val drawPile = mutableListOf<Tile>()
+        drawPile.addAll(currentGame.drawPile)
+
+        var i = (currentGame.moonWheel.meeplePosition + 1) % MOON_WHEEL_SLOTS
+
+        // taking the next 3 tiles or null from the moonWheel
+        repeat(times = 3) {
+            refillTiles.add(currentGame.moonWheel.slots[i])
+            i = (i + 1) % MOON_WHEEL_SLOTS
+        }
+        for (j in refillTiles.indices) {
+            if (refillTiles[j] == null && drawPile.isNotEmpty()) {
+                refillTiles[j] = drawPile.removeLast()
+            }
+        }
+        // remove empty tiles if the drawPile does not have enough tiles to refill the entire wheel.
+        return refillTiles.filterNotNull()
+    }
+
+    private fun evaluateTiles(tiles: List<Tile>): List<Triple<Tile, Coordinate, Double>> {
+        val scores = mutableListOf<Triple<Tile, Coordinate, Double>>()
+        tiles.forEach { tile ->
+            val (coord, score) = evaluateTileGain(tile)
+            scores.add(Triple(tile, coord, score))
+        }
+        return scores
+    }
+
+    private fun selectAndPlaceBestTile(
+        scoreNoRefill: List<Triple<Tile, Coordinate, Double>>,
+        scoreWithRefill: List<Triple<Tile, Coordinate, Double>>
+    ) {
+        val currentGame = rootService.currentGame
+        checkNotNull(currentGame) { "No game is currently running." }
+
         val maxScoreNoRefill = scoreNoRefill.maxBy { it.third }
         val maxScoreWithRefill = scoreWithRefill.maxByOrNull { it.third }
-        // refill the moonWheel if we get access to a better tile with it, otherwise don't
-        if (maxScoreWithRefill != null && (maxScoreWithRefill.third > maxScoreNoRefill.third)) {
+
+        val shouldRefill = maxScoreWithRefill != null && maxScoreWithRefill.third > maxScoreNoRefill.third
+
+        if (shouldRefill) {
             rootService.playerActionService.fillSelectionTrack()
-            rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreWithRefill.first))
+            checkNotNull(maxScoreWithRefill)
+            rootService.playerActionService.chooseTile(
+                currentGame.moonWheel.slots
+                    .indexOf(maxScoreWithRefill.first)
+            )
             // check to not place the first tile twice as it is already placed in refreshAfterTileChosen
-            if (maxScoreWithRefill.second != Coordinate(0, 0)) {
-                rootService.playerActionService.placeTile(
-                    maxScoreWithRefill.second,
-                    maxScoreWithRefill.first
-                )
-            }
+            placeIfNotFirst(maxScoreWithRefill)
         } else {
-            rootService.playerActionService.chooseTile(currentGame.moonWheel.slots.indexOf(maxScoreNoRefill.first))
-            // check to not place the first tile twice as it is already placed in refreshAfterTileChosen
-            if (maxScoreNoRefill.second != Coordinate(0, 0)) {
-                rootService.playerActionService.placeTile(
-                    maxScoreNoRefill.second,
-                    maxScoreNoRefill.first
-                )
-            }
+            rootService.playerActionService.chooseTile(
+                currentGame.moonWheel.slots
+                    .indexOf(maxScoreNoRefill.first)
+            )
+            placeIfNotFirst(maxScoreNoRefill)
         }
-        rootService.gameService.switchTurn()
+    }
+
+    private fun placeIfNotFirst(tileScore: Triple<Tile, Coordinate, Double>) {
+        if (tileScore.second != Coordinate(0, 0)) {
+            rootService.playerActionService.placeTile(tileScore.second, tileScore.first)
+        }
     }
 
     /**
@@ -209,7 +226,7 @@ class BotService(private val rootService: RootService) {
 
         val tileBoardCoordinates = currentGame.players[currentGame.currentPlayer].playerTileBoard.keys
         val availableCoordinates: MutableList<Coordinate> = mutableListOf()
-        availableCoordinates.add(Coordinate(0,0))
+        availableCoordinates.add(Coordinate(0, 0))
 
         for (coordinate in tileBoardCoordinates) {
             for (direction in directionList) {
