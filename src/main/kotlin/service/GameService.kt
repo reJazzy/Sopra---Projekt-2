@@ -108,13 +108,9 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // Only adds tiles to the moonWheel if it's a local game. In a network game the drawPile needs to be
         // synced up first.
         if (!isNetwork) {
-            repeat(times = 11) {
-                moonWheelTiles.add(tilePile.removeLast())
-            }
+            repeat(times = 11) { moonWheelTiles.add(tilePile.removeLast()) }
         } else {
-            repeat(times = 11) {
-                moonWheelTiles.add(null)
-            }
+            repeat(times = 11) { moonWheelTiles.add(null) }
         }
 
         val moonWheel = MoonWheel(moonWheelTiles)
@@ -126,9 +122,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         )
         rootService.currentGame = game
 
-        tilePile.forEach { tile ->
-            game.drawPile.add(tile)
-        }
+        tilePile.forEach { tile -> game.drawPile.add(tile) }
 
         // update token amount and playerType for each player.
         setTokenAmount(firstGame)
@@ -141,22 +135,16 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         // determine the starting order and update the height variables
-        if (orderIsRandom) {
-            game.players.shuffle()
-        }
+        if (orderIsRandom) { game.players.shuffle() }
         // highest height is the starting player
         for (i in game.players.indices) {
             game.players[i].height = game.players.size - 1 - i
         }
 
         // TODO adding starting metadata to gameLog
-        onAllRefreshables {
-            refreshAfterGameStart()
-        }
+        onAllRefreshables { refreshAfterGameStart() }
 
-        if (!game.networkGame) {
-            rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
-        }
+        if (!game.networkGame) { rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType) }
     }
 
     /**
