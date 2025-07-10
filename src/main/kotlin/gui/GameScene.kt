@@ -18,6 +18,10 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.core.Color
 import entity.PlayerColor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import service.ConnectionState
 import tools.aqua.bgw.animation.DelayAnimation
 import kotlin.collections.mapOf
@@ -31,6 +35,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import tools.aqua.bgw.visual.CompoundVisual
 import tools.aqua.bgw.visual.SingleLayerVisual
+import kotlin.coroutines.cancellation.CancellationException
 
 // Constant values used
 const val PLAYER_TILE_BOARD_SIZE_W = 981.0
@@ -620,14 +625,17 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             }
         }
 
-        // Bot setup
-        if (currentPlayer.playerType != PlayerType.LOCAL) {
-            val delay = DelayAnimation(simulationSpeed)
-            delay.onFinished = {
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                delay(simulationSpeed.toLong())
                 rootService.botService.doBotTurn(currentPlayer.playerType)
+            } catch (e: CancellationException) {
+                println("Bot-Zug abgebrochen (CoroutineScope): ${e.message}")
+            } catch (e: Exception) {
+                println("Fehler beim Bot-Zug: ${e.message}")
             }
-            this.playAnimation(delay)
         }
+
 
         selectedTile = null
 
