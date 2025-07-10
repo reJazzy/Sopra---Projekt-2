@@ -9,10 +9,17 @@ import service.RootService
 import tools.aqua.bgw.util.Coordinate
 import kotlin.random.Random
 
-const val COST_WEIGHT = 1
-const val GOAL_WEIGHT = 1
-const val COLOR_WEIGHT = 1
 const val THREE_TILES = 3
+
+/**Weights to adjust the behaviour of the hard bot.
+ * A higher COST_WEIGHT will make the bot more likely to choose tiles with a low cost.
+ * A higher GOAL_WEIGHT will make the bot choose tiles that solve tasks.
+ * A higher COLOR_WEIGHT will make the bot more likely to pick a tile
+ *          of a color that appears often in their tasks
+ */
+const val COST_WEIGHT= 1.0/7
+const val GOAL_WEIGHT = 2
+const val COLOR_WEIGHT = 1.0/10
 
 /**
  * This class provides functionality related to bot actions.
@@ -107,9 +114,9 @@ class BotService(private val rootService: RootService) {
             // remove empty tiles if the drawPile does not have enough tiles to refill the entire wheel.
             availableTilesWithRefill.removeAll { it == null }
         }
-        // scores are lists of triple that contain (Placed tile, optimal coordinate for tile, score of tile at coord.)
-        val scoreNoRefill = mutableListOf<Triple<Tile, Coordinate, Int>>()
-        val scoreWithRefill = mutableListOf<Triple<Tile, Coordinate, Int>>()
+        // scores are lists of triple that contain (Placed tile, optimal coordinate for tile, score of tile at coord).
+        val scoreNoRefill = mutableListOf<Triple<Tile, Coordinate, Double>>()
+        val scoreWithRefill = mutableListOf<Triple<Tile, Coordinate, Double>>()
 
         // evaluate the scores for both availableTile lists
         for (tile in availableTilesNoRefill) {
@@ -220,17 +227,17 @@ class BotService(private val rootService: RootService) {
     /**
      * Returns a pair of the best possible coordinate and the score a tile yields when it is placed there.
      */
-    private fun evaluateTileGain(tile: Tile): Pair<Coordinate, Int> {
-        var score = 0
+    private fun evaluateTileGain(tile: Tile): Pair<Coordinate, Double> {
+        var score = 0.0
         val optimalPair = simulatePlaceTile(tile)
 
-        val colorScore = evaluateColor(tile)
-        val taskScore = optimalPair.second
-        val tileScore = tile.cost
+        val taskScore = optimalPair.second.toDouble()
+        val colorScore = evaluateColor(tile).toDouble()
+        val tileScore = tile.cost.toDouble()
 
-        score += taskScore * GOAL_WEIGHT
-        score += colorScore * COLOR_WEIGHT
-        score -= tileScore * COST_WEIGHT
+        score += (taskScore * GOAL_WEIGHT)
+        score += (colorScore * COLOR_WEIGHT)
+        score -= (tileScore * COST_WEIGHT)
         return Pair(optimalPair.first, score)
     }
 
