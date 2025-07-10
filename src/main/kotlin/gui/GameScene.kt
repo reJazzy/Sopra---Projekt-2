@@ -412,12 +412,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         for (component in overlayComponents) { addComponents(component) }
     }
 
-    override fun refreshAfterGameStart() {
-        // Get information about current game and players
-        val game = rootService.currentGame ?: return
-        val currentPlayer = game.players[game.currentPlayer]
-
-        // Reset all selections and clear collections
+    private fun clearPreviousUIState() {
         selectedTile = null
         lastChosenWheelSlot = -1
         //removeComponents(*tileViews.entries.map { it.second }.toTypedArray())
@@ -431,6 +426,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         for(view in wheelViews) { removeComponents(view) }
         wheelViews.clear()
         removeComponents(meepleView)
+    }
+
+    override fun refreshAfterGameStart() {
+        // Get information about current game and players
+        val game = rootService.currentGame ?: return
+        val currentPlayer = game.players[game.currentPlayer]
+
+        // Reset all selections and clear collections
+        clearPreviousUIState()
 
         // Reinitialise player tile board
         removeComponents(playerTileBoard)
@@ -444,24 +448,18 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Opponent buttons
         updateOpponentButtons(game.players.filter { it != currentPlayer })
 
-        if(game.networkGame) {
-            addComponents(displayNetworkState)
-            displayNetworkState.isVisible = false
-        }
+        if(game.networkGame) { addComponents(displayNetworkState)
+            displayNetworkState.isVisible = false }
 
         // Create tile objects once (-> bidirectional map with tile views)
         val allTiles = buildSet { addAll(game.drawPile)
             addAll(game.moonWheel.slots.filterNotNull()) }
-        for(tile in allTiles) {
-            tileViews[tile] = TokenView(
-                posX = 0.0, posY = 0.0, width = TILE_SIZE, height = TILE_SIZE,
-                visual = ImageVisual(path = "tiles/%02d.png".format(tile.id))
-            )
+        for(tile in allTiles) { tileViews[tile] = TokenView(posX = 0.0, posY = 0.0, width = TILE_SIZE, height =
+            TILE_SIZE, visual = ImageVisual(path = "tiles/%02d.png".format(tile.id)))
         }
 
         // Place 12 tiles around the moon wheel
-        game.moonWheel.slots.forEachIndexed { index, tile ->
-            tile?.let { actualTile ->
+        game.moonWheel.slots.forEachIndexed { index, tile -> tile?.let { actualTile ->
                 val slot = moonWheelSlots[index]
                 val tv = tileViews[actualTile].apply {
                     posX = slot.xCoord - width / 2
@@ -494,10 +492,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Place player tokens
         val base = moonFaceSlots[meeplePos * 2]
         val tokenVis = game.players.mapIndexed { index, player ->
-            TokenView(
-                posX = base.xCoord - TOKEN_SIZE/2 + index * 3.0, posY = base.yCoord - TOKEN_SIZE/2 + index * 3.0,
-                width = TOKEN_SIZE, height = TOKEN_SIZE,
-                visual = tokenVisuals[player.playerColor] ?: return
+            TokenView(posX = base.xCoord - TOKEN_SIZE/2 + index * 3.0, posY = base.yCoord - TOKEN_SIZE/2 + index * 3.0,
+                width = TOKEN_SIZE, height = TOKEN_SIZE, visual = tokenVisuals[player.playerColor] ?: return
             ).apply { isDisabled = true }.also { playerTokenSlots += meeplePos }
         }
         tokenVis.asReversed().forEach { addComponents(it) }
