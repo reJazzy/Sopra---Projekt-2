@@ -935,35 +935,44 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val current = game.players[game.currentPlayer]
         val overlayActive = overlayComponents.isNotEmpty()
 
-        // Network check
-        val networkClient = rootService.networkService.client
-        val isNetworkGame = networkClient != null
+        // Network Check
+        val isNetworkGame = rootService.networkService.client != null
 
-        // Bot turns
-        val isBotTurn = when (current.playerType) {
-            PlayerType.RANDOM_BOT,
-            PlayerType.HARD_BOT -> true
-            else -> false
-        }
-
-        // Player turns
-        val isMyOnlineTurn = isNetworkGame && current.name == networkClient?.playerName
+        // Bot and Player Turns
+        val isBotTurn = current.playerType == PlayerType.RANDOM_BOT || current.playerType == PlayerType.HARD_BOT
+        val isMyOnlineTurn = isNetworkGame && current.name == rootService.networkService.client?.playerName
         val isMyLocalTurn = !isNetworkGame && current.playerType == PlayerType.LOCAL
         val allowInteraction = (isMyOnlineTurn || isMyLocalTurn) && !isBotTurn
 
-        // --- always disable these if not allowed ---
-        undoButton.isDisabled = !allowInteraction || overlayActive
-        redoButton.isDisabled = !allowInteraction || overlayActive
-        saveGameButton.isDisabled = !allowInteraction || overlayActive
-        simulationSpeedSlowButton.isDisabled = overlayActive
-        simulationSpeedNormalButton.isDisabled = overlayActive
-        simulationSpeedFastButton.isDisabled = overlayActive
+        // Update UI elements
+        updateControlButtons(allowInteraction, overlayActive)
+        updateGridAndViews(allowInteraction, overlayActive)
 
-        // Draw pile stays either enabled or disabled
+        // Draw pile
         drawPile.isDisabled = !allowInteraction
         drawPileCount.isDisabled = !allowInteraction
 
-        // Your player‐grid
+        // Hide refill and switch turn during bot turns
+        if (isBotTurn) {
+            refillButton.isVisible = false
+            switchTurnButton.isVisible = false
+        } else {
+            refillButtonVisibility()
+        }
+    }
+
+    private fun updateControlButtons(allowInteraction: Boolean, overlayActive: Boolean) {
+        val disable = !allowInteraction || overlayActive
+        undoButton.isDisabled = disable
+        redoButton.isDisabled = disable
+        saveGameButton.isDisabled = disable
+        simulationSpeedSlowButton.isDisabled = overlayActive
+        simulationSpeedNormalButton.isDisabled = overlayActive
+        simulationSpeedFastButton.isDisabled = overlayActive
+    }
+
+    private fun updateGridAndViews(allowInteraction: Boolean, overlayActive: Boolean) {
+        // Player grid
         for (x in 0 until playerTileGrid.columns)
             for (y in 0 until playerTileGrid.rows)
                 playerTileGrid[x, y]?.isDisabled = !allowInteraction || overlayActive
@@ -971,19 +980,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Tiles around the wheel
         wheelViews.forEach { it.isDisabled = !allowInteraction || overlayActive }
 
-        // Opponent‐board buttons
+        // Opponent-board buttons
         opponentButtons.forEach { (btn, lbl) ->
             btn.isDisabled = !allowInteraction || overlayActive
             lbl.isDisabled = !allowInteraction || overlayActive
         }
-
-        // Now: hide *completely* on bot turns
-        if (isBotTurn) {
-            refillButton.isVisible = false
-            switchTurnButton.isVisible = false
-        } else
-            refillButtonVisibility()
-
     }
 
 }
