@@ -135,8 +135,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         require(chosenSlot != game.moonWheel.meeplePosition) { "Chosen slot must be different from Meeple position" }
     }
 
-    private fun updatePlayerHeight(currentPlayer: Player)
-    {
+    private fun updatePlayerHeight(currentPlayer: Player) {
         val game = rootService.currentGame
         checkNotNull(game) { "No game started yet." }
 
@@ -262,13 +261,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         val game = rootService.currentGame
         checkNotNull(game) { "No game is currently running" }
 
-        val directionList = listOf(
-            Coordinate(0, -1), //up
-            Coordinate(1, 0),   //right
-            Coordinate(0, 1),   //down
-            Coordinate(-1, 0)   //left
-        )
-
         //counts all dots from each Color
         val colorCounts = task.tileDots.groupingBy { it }.eachCount()
         val redDotsAmount = colorCounts[TileColor.RED] ?: 0
@@ -276,54 +268,15 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         val cyanDotsAmount = colorCounts[TileColor.CYAN] ?: 0
         val blueDotsAmount = colorCounts[TileColor.BLUE] ?: 0
 
-        //Saves all visited neighbors
-        val visitedRed = mutableSetOf<Coordinate>()
-        val visitedYellow = mutableSetOf<Coordinate>()
-        val visitedCyan = mutableSetOf<Coordinate>()
-        val visitedBlue = mutableSetOf<Coordinate>()
-
-        // adding the current tile to the already visited coordinates
-        when (board[solveCoordinate]?.tileColor) {
-            TileColor.RED -> visitedRed.add(solveCoordinate)
-            TileColor.BLUE -> visitedBlue.add(solveCoordinate)
-            TileColor.CYAN -> visitedCyan.add(solveCoordinate)
-            TileColor.YELLOW -> visitedYellow.add(solveCoordinate)
-            null -> {}
-        }
+        // initialize already visited coordinates, grouped by color.
+        val visitedCoordinates = initializeVisitedNeighbors(solveCoordinate, board)
 
         //Counts all adjacent neighbors in one color
-        var redCount = 0
-        var yellowCount = 0
-        var cyanCount = 0
-        var blueCount = 0
-
-        //Now start [countNeighbors] on a Neighbor, because the start tiel does not count
-        for (direction in directionList) {
-
-            val neighborCoordinate = Coordinate(
-                solveCoordinate.xCoord + direction.xCoord,
-                solveCoordinate.yCoord + direction.yCoord
-            )
-
-            val tile = game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]
-
-            //For every color, recursive call for countNeighbors and add a count to each color count
-            when (tile?.tileColor) {
-                TileColor.RED -> if (neighborCoordinate !in visitedRed)
-                    redCount += countNeighbors(neighborCoordinate, TileColor.RED, visitedRed)
-
-                TileColor.YELLOW -> if (neighborCoordinate !in visitedYellow)
-                    yellowCount += countNeighbors(neighborCoordinate, TileColor.YELLOW, visitedYellow)
-
-                TileColor.CYAN -> if (neighborCoordinate !in visitedCyan)
-                    cyanCount += countNeighbors(neighborCoordinate, TileColor.CYAN, visitedCyan)
-
-                TileColor.BLUE -> if (neighborCoordinate !in visitedBlue)
-                    blueCount += countNeighbors(neighborCoordinate, TileColor.BLUE, visitedBlue)
-
-                null -> {}
-            }
-        }
+        val counts = countNeighborsByColor(solveCoordinate, visitedCoordinates)
+        val redCount = counts.getValue(TileColor.RED)
+        val yellowCount = counts.getValue(TileColor.YELLOW)
+        val cyanCount = counts.getValue(TileColor.CYAN)
+        val blueCount = counts.getValue(TileColor.BLUE)
 
         val taskIsFulfilled =
             redCount >= redDotsAmount && yellowCount >= yellowDotsAmount && cyanCount >= cyanDotsAmount &&
@@ -338,6 +291,64 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             //Reduce player token by 1
             if (!isSimulation) game.players[game.currentPlayer].tokens--
         }
+    }
+
+    private fun initializeVisitedNeighbors(
+        solveCoordinate: Coordinate, board: Map<Coordinate, Tile>
+    ): MutableMap<TileColor, MutableSet<Coordinate>> {
+        val visited = mutableMapOf<TileColor, MutableSet<Coordinate>>()
+
+        // adding the current tile to the already visited coordinates
+        val currentTile = board[solveCoordinate]
+        if (currentTile != null) {
+            visited[currentTile.tileColor] = mutableSetOf(solveCoordinate)
+        }
+
+        // all other colors have not been visited yet and the set is empty
+        for (color in TileColor.entries) {
+            if (visited[color] == null) visited[color] = mutableSetOf()
+        }
+        return visited
+    }
+
+    private fun countNeighborsByColor(
+        solveCoordinate: Coordinate,
+        visitedCoordinates: Map<TileColor, MutableSet<Coordinate>>
+    ): Map<TileColor, Int> {
+        val game = rootService.currentGame
+        checkNotNull(game)
+
+        val counts = mutableMapOf<TileColor, Int>().withDefault { 0 }
+
+        val directionList = listOf(
+            Coordinate(0, -1), //up
+            Coordinate(1, 0),   //right
+            Coordinate(0, 1),   //down
+            Coordinate(-1, 0)   //left
+        )
+
+        for (direction in directionList) {
+
+            val neighborCoordinate = solveCoordinate + direction
+
+            // skip this direction if there is no tile
+            val tile = game.players[game.currentPlayer].playerTileBoard[neighborCoordinate] ?: continue
+
+
+            val color = tile.tileColor
+            val visitedCoordinatesByColor = visitedCoordinates[color]
+            checkNotNull(visitedCoordinatesByColor)
+
+            if(!visitedCoordinatesByColor.contains(neighborCoordinate)) {
+                val count = countNeighbors(neighborCoordinate, color, visitedCoordinatesByColor)
+                counts[color] = counts.getValue(color) + count
+            }
+
+        }
+        for (color in TileColor.entries) {
+            counts.putIfAbsent(color, 0)
+        }
+        return counts
     }
 
     //Helper method to enable recursion
