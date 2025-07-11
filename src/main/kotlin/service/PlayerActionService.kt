@@ -186,32 +186,13 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         selectedTile.task2?.isSolved = false
         selectedTile.task3?.isSolved = false
 
-        //Check if selectedPlace orthogonal to another Tile
-        val boardCoordinates = board.keys
-        val directionList = listOf(
-            Coordinate(0, -1), //up
-            Coordinate(1, 0),   //right
-            Coordinate(0, 1),   //down
-            Coordinate(-1, 0)   //left
-        )
-        var isThereANeighbor = false
-        for (direction in directionList) {
-            val neighbor = Coordinate(
-                selectedPlace.xCoord + direction.xCoord,
-                selectedPlace.yCoord + direction.yCoord
-            )
-            if (neighbor in boardCoordinates) {
-                isThereANeighbor = true
-                break
-            }
-        }
-        //Check if place is already forgiven
-        if (selectedPlace in boardCoordinates) {
-            throw IllegalArgumentException("Selected place has already a tile")
+        //Check if place is already occupied
+        if (selectedPlace in board.keys) {
+            throw IllegalArgumentException("Selected place already has a tile")
         }
 
-        if (!isThereANeighbor && board.isNotEmpty()) {
-            throw IllegalArgumentException("Selected place is not orthogonal to an existing tile")
+        if (board.isNotEmpty() && !hasOrthogonalNeighbor(selectedPlace, board)) {
+            throw IllegalArgumentException("Selected place is not adjacent to another tile")
         }
 
         // placing the tile in players board
@@ -245,6 +226,25 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
         if (!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
 
+    }
+
+    private fun hasOrthogonalNeighbor(targetCoordinate: Coordinate, board: Map<Coordinate, Tile>): Boolean {
+        val directionList = listOf(
+            Coordinate(0, -1), //up
+            Coordinate(1, 0),   //right
+            Coordinate(0, 1),   //down
+            Coordinate(-1, 0)   //left
+        )
+        var isThereANeighbor = false
+        for (direction in directionList) {
+            val neighbor = targetCoordinate + direction
+            if (neighbor in board.keys) {
+                isThereANeighbor = true
+                break
+            }
+        }
+
+        return isThereANeighbor
     }
 
     /**
