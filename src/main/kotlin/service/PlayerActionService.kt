@@ -70,8 +70,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             i = (i + 1) % MOON_WHEEL_SLOTS
         }
 
-        // TODO Game Log
-
         onAllRefreshables {
             refreshAfterSelectionTrackFilled()
         }
@@ -117,7 +115,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             //Update players height
             updatePlayerHeight(currentPlayer)
 
-            //TODO update GameLog
             onAllRefreshables { refreshAfterTileChosen(chosenTile) }
         }
         //Chosen tile is not valid
@@ -219,9 +216,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         }
 
         game.lastPlacedTile = Pair(selectedTile, selectedPlace)
-
-        //TODO
-        // game log
 
         if (!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
 
