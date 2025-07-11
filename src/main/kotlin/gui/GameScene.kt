@@ -164,10 +164,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     // Label that displays the currentConnectionState
     private val displayNetworkState = Label(
         text = rootService.networkService.connectionState.toString(),
-        posX = 30, posY = 30,
-        width = 515, height = 83.2,
-        font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
-        visual = ImageVisual("gameScene/networkStateGame.png")
+        posX = MOON_WHEEL_CENTER.xCoord - MOON_WHEEL_RADIUS + 10, posY = 39,
+        width = 515, height = 45,
+        font = Font(size = 36, Color("#FFFFFF"), "Just Me Again Down Here"),
+        visual = ImageVisual("gameScene/networkStateGame2.png"),
+        alignment = Alignment.CENTER
     )
 
     // Current player's name and remaining number of tiles
@@ -923,39 +924,59 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     private fun updateInteractionState() {
-        val game = rootService.currentGame
-        val currentPlayerName = game?.players?.get(game.currentPlayer)?.name
-        val isMyTurn = currentPlayerName == rootService.networkService.client?.playerName
+        val game = rootService.currentGame ?: return
+        val current = game.players[game.currentPlayer]
         val overlayActive = overlayComponents.isNotEmpty()
 
-        // Buttons
-        undoButton.isDisabled = !isMyTurn || overlayActive
-        redoButton.isDisabled = !isMyTurn || overlayActive
-        saveGameButton.isDisabled = !isMyTurn || overlayActive
-        simulationSpeedSlowButton.isDisabled = !isMyTurn || overlayActive
-        simulationSpeedNormalButton.isDisabled = !isMyTurn || overlayActive
-        simulationSpeedFastButton.isDisabled = !isMyTurn || overlayActive
-        // switchTurnButton.isVisible = isMyTurn
-        refillButton.isVisible = isMyTurn &&
-                (game?.moonWheel?.slots?.count { it != null } in 1..2 && game?.drawPile?.isNotEmpty() == true) &&
-                selectedTile == null // refill not visible after chosenTile; after place tile: see refresh! f
-        opponentButtons.forEach { (button, label) ->
-            button.isDisabled = !isMyTurn || overlayActive
-            label.isDisabled = !isMyTurn || overlayActive
+        // Network check
+        val networkClient = rootService.networkService.client
+        val isNetworkGame = networkClient != null
+
+        // Bot turns
+        val isBotTurn = when (current.playerType) {
+            PlayerType.RANDOM_BOT,
+            PlayerType.HARD_BOT -> true
+            else -> false
         }
 
-        // Grid
-        for (x in 0 until playerTileGrid.columns) {
-            for (y in 0 until playerTileGrid.rows) {
-                playerTileGrid[x, y]?.isDisabled = !isMyTurn || overlayActive
-            }
-        }
+        // Player turns
+        val isMyOnlineTurn = isNetworkGame && current.name == networkClient?.playerName
+        val isMyLocalTurn = !isNetworkGame && current.playerType == PlayerType.LOCAL
+        val allowInteraction = (isMyOnlineTurn || isMyLocalTurn) && !isBotTurn
+
+        // --- always disable these if not allowed ---
+        undoButton.isDisabled = !allowInteraction || overlayActive
+        redoButton.isDisabled = !allowInteraction || overlayActive
+        saveGameButton.isDisabled = !allowInteraction || overlayActive
+        simulationSpeedSlowButton.isDisabled = overlayActive
+        simulationSpeedNormalButton.isDisabled = overlayActive
+        simulationSpeedFastButton.isDisabled = overlayActive
+
+        // Draw pile stays either enabled or disabled
+        drawPile.isDisabled = !allowInteraction
+        drawPileCount.isDisabled = !allowInteraction
+
+        // Your player‐grid
+        for (x in 0 until playerTileGrid.columns)
+            for (y in 0 until playerTileGrid.rows)
+                playerTileGrid[x, y]?.isDisabled = !allowInteraction || overlayActive
 
         // Tiles around the wheel
-        wheelViews.forEach { it.isDisabled = !isMyTurn || overlayActive }
+        wheelViews.forEach { it.isDisabled = !allowInteraction || overlayActive }
 
-        // Draw pile
-        drawPileCount.isDisabled = false
+        // Opponent‐board buttons
+        opponentButtons.forEach { (btn, lbl) ->
+            btn.isDisabled = !allowInteraction || overlayActive
+            lbl.isDisabled = !allowInteraction || overlayActive
+        }
+
+        // Now: hide *completely* on bot turns
+        if (isBotTurn) {
+            refillButton.isVisible = false
+            switchTurnButton.isVisible = false
+        } else
+            refillButtonVisibility()
+
     }
 
 }
