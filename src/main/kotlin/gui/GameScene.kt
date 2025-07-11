@@ -319,46 +319,54 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     private fun initPlayerTileBoard(noOfPlayers: Int): CameraPane<GridPane<TokenView>> {
-        val gridSize = when (noOfPlayers) {
-            2 -> TWO_PLAYER_BOARD
-            THREE_PLAYERS -> THREE_PLAYER_BOARD
-            FOUR_PLAYERS -> FOUR_PLAYER_BOARD
-            else -> error("Only 2–4 players supported, but was $noOfPlayers")
-        }
+        val gridSize = getGridSize(noOfPlayers)
+        playerTileGrid = buildPlayerTileGrid(gridSize)
+        return createCameraPane(gridSize)
+    }
 
-        // Grid
-        playerTileGrid = GridPane(
+    private fun getGridSize(noOfPlayers: Int): Int = when (noOfPlayers) {
+        2 -> TWO_PLAYER_BOARD
+        THREE_PLAYERS -> THREE_PLAYER_BOARD
+        FOUR_PLAYERS -> FOUR_PLAYER_BOARD
+        else -> error("Only 2–4 players supported, but was $noOfPlayers")
+    }
+
+    private fun buildPlayerTileGrid(gridSize: Int): GridPane<TokenView> {
+        val grid = GridPane<TokenView>(
             posX = 0, posY = 0,
             columns = gridSize, rows = gridSize,
             spacing = 2.0,
             layoutFromCenter = true
         )
 
-        // Board
         for (x in 0 until gridSize) {
             for (y in 0 until gridSize) {
-                playerTileGrid[x, y] = TokenView(
-                    width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
-                    visual = ColorVisual(Color("#181929"))
-                ).apply {
-                    onMouseClicked = {
-                        selectedTile?.let { tile ->
-                            val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
-                            rootService.playerActionService.placeTile(coord, tile)
-                            selectedTile = null
-                        }
-//                        if (selectedTile != null) {
-//                            val coord = Coordinate(x - playerTileGrid.columns / 2, y - playerTileGrid.rows / 2)
-//                            rootService.playerActionService.placeTile(coord, selectedTile!!)
-//                            selectedTile = null
-//                        }
-                    }
+                grid[x, y] = createTileView(x, y, gridSize)
+            }
+        }
+
+        return grid
+    }
+
+    private fun createTileView(x: Int, y: Int, gridSize: Int): TokenView =
+        TokenView(
+            width = TILE_SIZE.toDouble(), height = TILE_SIZE.toDouble(),
+            visual = ColorVisual(Color("#181929"))
+        ).apply {
+            onMouseClicked = {
+                selectedTile?.let { tile ->
+                    val coord = Coordinate(
+                        x - gridSize / 2,
+                        y - gridSize / 2
+                    )
+                    rootService.playerActionService.placeTile(coord, tile)
+                    selectedTile = null
                 }
             }
         }
 
-        // CameraPane around grid
-        return CameraPane(
+    private fun createCameraPane(gridSize: Int): CameraPane<GridPane<TokenView>> =
+        CameraPane(
             posX = 895, posY = 146,
             width = PLAYER_TILE_BOARD_SIZE_W, height = PLAYER_TILE_BOARD_SIZE_H,
             visual = ColorVisual(Color("#A2B3F6")),
@@ -367,9 +375,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         ).apply {
             interactive = true
             zoom = 1.0
-            pan(gridSize / 2.toDouble(), gridSize / 2.toDouble(), smooth = false)
+            pan(gridSize / 2.0, gridSize / 2.0, smooth = false)
         }
-    }
 
     private fun hidePane() {
         if (overlayComponents.isEmpty()) return
