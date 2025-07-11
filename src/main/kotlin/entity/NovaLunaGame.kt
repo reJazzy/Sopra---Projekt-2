@@ -30,4 +30,5 @@ class NovaLunaGame(
     var tokenAmount: Int = 21
     var undoneTurn: Boolean = false
     val gameLog: GameLog = GameLog()
+    var savedState = 0
 }

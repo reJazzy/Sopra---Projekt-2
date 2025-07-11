@@ -10,6 +10,7 @@ import entity.NovaLunaGame
 import entity.MoonWheel
 import gui.MAX_PLAYER_LIMIT
 import gui.THREE_PLAYERS
+import tools.aqua.bgw.util.Coordinate
 
 import java.io.File
 import java.lang.Thread.sleep
@@ -120,6 +121,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             currentState = 0, moonWheel = moonWheel, networkGame = isNetwork
         )
         rootService.currentGame = game
+        // clear gameLog at the beginning
+        game.gameLog.saveFile.writeText("")
 
         tilePile.forEach { tile -> game.drawPile.add(tile) }
 
@@ -140,7 +143,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             game.players[i].height = game.players.size - 1 - i
         }
 
-        // TODO adding starting metadata to gameLog
+        log()
         onAllRefreshables { refreshAfterGameStart() }
 
         if (!game.networkGame) { rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType) }
@@ -196,35 +199,68 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         checkNotNull(game) { "There is no game currently running" }
 
         if (!game.networkGame) {
-
-            game.currentState++
-
             val file = game.gameLog.saveFile
-            val lines = file.readLines().toMutableList()
 
-            //Update current state in save file
-            lines[0] = "${game.currentState}"
+            val json = """
+            "savedState": "${game.savedState}",    
+            {
+               "currentState": "${game.currentState}",
+               "currentPlayer": "${game.currentPlayer}", 
+               "undoneTurn": "${game.undoneTurn}",
+               "players": {
+                    ${playersToString(game.players)}
+               },
+               "moonWheel": {
+                    "meeplePosition": "${game.moonWheel.meeplePosition}",
+                    "slots": "${moonWheelSlotsToString(game.moonWheel)}",
+               },
+               "drawPile": {
+                   ${drawPileToString(game.drawPile)}
+               },
+            },
+                """.trimIndent()
 
-            //Delete all undone turns
-            if (game.undoneTurn) {
-                var i = lines.size - 1
-                while (i > game.currentState) {
-                    lines.removeLast()
-                    i--
-                }
-            }
-
-            //Add new game state to the save file
-            lines.add("")//TODO Neuen Gamestate serialisiert hinzufügen
-
-            file.bufferedWriter().use { writer ->
-                lines.forEach { line ->
-                    writer.write(line)
-                    writer.newLine()
-                }
-            }
+            file.appendText(json + "\n")
             game.undoneTurn = false
         }
+    }
+
+    private fun playersToString(players: List<Player>): String {
+        var playersAsString = ""
+        for (i in players.indices) {
+            playersAsString += """
+                "Player $i": {
+                    "name": "${players[i].name}",
+                    "travelledDistance": "${players[i].travelledDistance}",
+                    "height": "${players[i].height}",
+                    "playerType": "${players[i].playerType}",
+                    "playerColor": "${players[i].playerColor}",
+                    "tokens": "${players[i].tokens}",
+                    "playerTileBoard": {
+                        ${playerTileBoardToString(players[i].playerTileBoard)}
+                    },
+                },
+            """.trimIndent()
+        }
+        return playersAsString
+    }
+
+    private fun playerTileBoardToString(tileBoard: Map<Coordinate, Tile>): String {
+        var tileBoardAsString = ""
+        tileBoard.keys.forEach { coordinate ->
+            tileBoardAsString += "$coordinate" + ": " + tileBoard.getValue(coordinate).toString() + "\n"
+        }
+        return tileBoardAsString
+    }
+
+    private fun moonWheelSlotsToString(moonWheel: MoonWheel): String {
+        val slotsAsString = moonWheel.slots.toString()
+        return slotsAsString
+    }
+
+    private fun drawPileToString(drawPile: List<Tile>): String {
+        val drawPileAsString = drawPile.toString()
+        return drawPileAsString
     }
 
     /**
@@ -239,7 +275,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         checkNotNull(game) { "There is no game currently running" }
 
         if (!game.networkGame) {
-            //TODO
+            game.savedState = game.currentState
+            log()
         }
     }
 
@@ -328,6 +365,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             // set trackRefilled to false again
             game.trackRefilled = false
         }
+        game.currentState++
+        log()
 
         sleep(10)
         onAllRefreshables { refreshAfterSwitchTurn() }
