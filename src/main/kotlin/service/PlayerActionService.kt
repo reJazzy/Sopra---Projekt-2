@@ -133,7 +133,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         //else { throw IllegalArgumentException("Chosen tile is not valid.") }
 
     }
-
+    
     /**
      *  Allows the [Player] to place a Tile horizontally or vertically adjacent to
      *  another tile in his [Player.playerTileBoard].
@@ -168,9 +168,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         selectedTile.task1?.isSolved = false
         selectedTile.task2?.isSolved = false
         selectedTile.task3?.isSolved = false
-
-        //Some short save
-        //val activePlayer = game.players[game.currentPlayer]
 
         //Check if selectedPlace orthogonal to another Tile
         val boardCoordinates = board.keys
@@ -212,22 +209,16 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         //Go through every tile and checks if they are solved, when not try to solve them
         for ((coordinate,tile) in board){
             //For task 1
-            if (tile.task1!=null){
-                if (!tile.task1.isSolved){
-                    solveTask(tile.task1, coordinate, board, isSimulation)
-                }
+            if (tile.task1!=null && !tile.task1.isSolved){
+                solveTask(tile.task1, coordinate, board, isSimulation)
             }
             //For task 2
-            if (tile.task2!=null){
-                if (!tile.task2.isSolved){
-                    solveTask(tile.task2, coordinate, board, isSimulation)
-                }
+            if (tile.task2!=null && !tile.task2.isSolved){
+                solveTask(tile.task2, coordinate, board, isSimulation)
             }
             //For task 3
-            if (tile.task3!=null){
-                if (!tile.task3.isSolved){
-                    solveTask(tile.task3, coordinate, board, isSimulation)
-                }
+            if (tile.task3!=null && !tile.task3.isSolved){
+                solveTask(tile.task3, coordinate, board, isSimulation)
             }
         }
 
@@ -304,20 +295,18 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             )
 
             val tile = game.players[game.currentPlayer].playerTileBoard[neighborCoordinate]
-            val color = tile?.tileColor
 
             //For every color, recursive call for countNeighbors and add a count to each color count
-            if (color == TileColor.RED && !visitedRed.contains(neighborCoordinate)){
-                redCount += countNeighbors(neighborCoordinate, TileColor.RED, visitedRed)
-            }
-            if (color == TileColor.YELLOW && !visitedYellow.contains(neighborCoordinate)){
-                yellowCount += countNeighbors(neighborCoordinate, TileColor.YELLOW, visitedYellow)
-            }
-            if (color == TileColor.CYAN && !visitedCyan.contains(neighborCoordinate)){
-                cyanCount += countNeighbors(neighborCoordinate, TileColor.CYAN, visitedCyan)
-            }
-            if (color == TileColor.BLUE && !visitedBlue.contains(neighborCoordinate)){
-                blueCount += countNeighbors(neighborCoordinate, TileColor.BLUE, visitedBlue)
+            when (tile?.tileColor) {
+                TileColor.RED -> if (neighborCoordinate !in visitedRed)
+                    redCount += countNeighbors(neighborCoordinate,TileColor.RED, visitedRed)
+                TileColor.YELLOW -> if (neighborCoordinate !in visitedYellow)
+                    yellowCount += countNeighbors(neighborCoordinate,TileColor.YELLOW, visitedYellow)
+                TileColor.CYAN -> if (neighborCoordinate !in visitedCyan)
+                    cyanCount += countNeighbors(neighborCoordinate, TileColor.CYAN, visitedCyan)
+                TileColor.BLUE -> if (neighborCoordinate !in visitedBlue)
+                    blueCount += countNeighbors(neighborCoordinate,TileColor.BLUE, visitedBlue)
+                null -> {}
             }
         }
 
