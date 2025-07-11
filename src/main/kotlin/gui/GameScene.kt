@@ -164,10 +164,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     // Label that displays the currentConnectionState
     private val displayNetworkState = Label(
         text = rootService.networkService.connectionState.toString(),
-        posX = 30, posY = 30,
-        width = 515, height = 83.2,
-        font = Font(size = 48, Color("#FFFFFF"), "Just Me Again Down Here"),
-        visual = ImageVisual("gameScene/networkStateGame.png")
+        posX = MOON_WHEEL_CENTER.xCoord - MOON_WHEEL_RADIUS + 10, posY = 39,
+        width = 515, height = 45,
+        font = Font(size = 36, Color("#FFFFFF"), "Just Me Again Down Here"),
+        visual = ImageVisual("gameScene/networkStateGame2.png"),
+        alignment = Alignment.CENTER
     )
 
     // Current player's name and remaining number of tiles
