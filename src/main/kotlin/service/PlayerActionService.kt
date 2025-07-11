@@ -121,7 +121,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             onAllRefreshables { refreshAfterTileChosen(chosenTile) }
         }
         //Chosen tile is not valid
-        //else { throw IllegalArgumentException("Chosen tile is not valid.") }
+        else { throw IllegalArgumentException("Chosen tile is not valid.") }
 
     }
 
