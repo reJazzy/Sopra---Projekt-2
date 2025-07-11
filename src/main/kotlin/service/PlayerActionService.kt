@@ -252,18 +252,11 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         )
 
         //counts all dots from each Color
-        var redDotsAmount = 0
-        var blueDotsAmount = 0
-        var cyanDotsAmount = 0
-        var yellowDotsAmount = 0
-        for (color in task.tileDots) {
-            when (color) {
-                TileColor.RED -> redDotsAmount++
-                TileColor.BLUE -> blueDotsAmount++
-                TileColor.CYAN -> cyanDotsAmount++
-                TileColor.YELLOW -> yellowDotsAmount++
-            }
-        }
+        val colorCounts = task.tileDots.groupingBy { it }.eachCount()
+        val redDotsAmount = colorCounts[TileColor.RED]?: 0
+        val yellowDotsAmount = colorCounts[TileColor.YELLOW]?: 0
+        val cyanDotsAmount = colorCounts[TileColor.CYAN]?: 0
+        val blueDotsAmount = colorCounts[TileColor.BLUE]?: 0
 
         //Saves all visited neighbors
         val visitedRed = mutableSetOf<Coordinate>()
