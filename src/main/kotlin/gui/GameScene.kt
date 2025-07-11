@@ -940,7 +940,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         }
 
         // Player turns
-        val isMyOnlineTurn = isNetworkGame && current.name == networkClient!!.playerName
+        val isMyOnlineTurn = isNetworkGame && current.name == networkClient?.playerName
         val isMyLocalTurn = !isNetworkGame && current.playerType == PlayerType.LOCAL
         val allowInteraction = (isMyOnlineTurn || isMyLocalTurn) && !isBotTurn
 
