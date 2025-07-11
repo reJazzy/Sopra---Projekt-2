@@ -189,7 +189,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     }
 
     /**
-     * Logs the current state of the game into [GameLog.saveFile].
+     * Logs the current state of the game into [entity.GameLog.saveFile].
      */
     fun log() {
         val game = rootService.currentGame

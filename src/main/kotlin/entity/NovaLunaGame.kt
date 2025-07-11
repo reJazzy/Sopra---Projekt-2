@@ -24,10 +24,10 @@ class NovaLunaGame(
     val players: MutableList<Player> = mutableListOf(),
     val moonWheel: MoonWheel,
     val drawPile: MutableList<Tile> = mutableListOf(),
-    val gameLog: GameLog = GameLog(),
     var lastPlacedTile: Pair<Tile, Coordinate>? = null
 ) {
     var simulationSpeed = 1000
     var tokenAmount: Int = 21
     var undoneTurn: Boolean = false
+    val gameLog: GameLog = GameLog()
 }
