@@ -63,7 +63,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             if (currentGame.moonWheel.slots[i] == null && currentGame.drawPile.isNotEmpty()) {
                 currentGame.moonWheel.slots.removeAt(i)
                 currentGame.moonWheel.slots.add(i, currentGame.drawPile.removeLast())
-                if(rootService.networkService.connectionState == ConnectionState.MY_TURN) {
+                if (rootService.networkService.connectionState == ConnectionState.MY_TURN) {
                     currentGame.trackRefilled = true
                 }
             }
@@ -95,22 +95,19 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *
      *  @throws IllegalStateException if the Preconditions are not fulfilled
      */
-    fun chooseTile(chosenSlot: Int){
+    fun chooseTile(chosenSlot: Int) {
 
         val game = rootService.currentGame
         checkNotNull(game) { "No game started yet." }
 
-        require(game.moonWheel.slots.size == MOON_WHEEL_SLOTS) {"Moon Wheel must have 12 slots."}
-        require(game.moonWheel.meeplePosition in 0..MOON_WHEEL_SLOTS-1) {"Meeple position is not valid"}
-        require(chosenSlot in 0..MOON_WHEEL_SLOTS-1) {"Chosen slot is not valid"}
-        require(chosenSlot != game.moonWheel.meeplePosition) {"Chosen slot must be different from Meeple position"}
+        validateMoonWheelState(chosenSlot)
 
         val currentPlayer = game.players[game.currentPlayer]
         //Checks if chosen tile is valid
         if (isInNextThreeTiles(game.moonWheel.slots, game.moonWheel.meeplePosition, chosenSlot)) {
 
             val chosenTile = game.moonWheel.slots[chosenSlot]
-            checkNotNull(chosenTile) {"Chosen tile must not be empty"}
+            checkNotNull(chosenTile) { "Chosen tile must not be empty" }
 
             game.moonWheel.slots[chosenSlot] = null
             game.moonWheel.meeplePosition = chosenSlot
@@ -118,13 +115,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             currentPlayer.travelledDistance += chosenTile.cost
             currentPlayer.height = 0
             //Update players height
-            for (player in game.players) {
-                if (player != currentPlayer) {
-                    if(player.travelledDistance % MOON_FACE_SLOTS == currentPlayer.travelledDistance % MOON_FACE_SLOTS){
-                        currentPlayer.height++
-                    }
-                }
-            }
+            updatePlayerHeight(currentPlayer)
 
             //TODO update GameLog
             onAllRefreshables { refreshAfterTileChosen(chosenTile) }
@@ -133,7 +124,31 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         //else { throw IllegalArgumentException("Chosen tile is not valid.") }
 
     }
-    
+
+    private fun validateMoonWheelState(chosenSlot: Int) {
+        val game = rootService.currentGame
+        checkNotNull(game) { "No game started yet." }
+
+        require(game.moonWheel.slots.size == MOON_WHEEL_SLOTS) { "Moon Wheel must have 12 slots." }
+        require(game.moonWheel.meeplePosition in 0..MOON_WHEEL_SLOTS - 1) { "Meeple position is not valid" }
+        require(chosenSlot in 0..MOON_WHEEL_SLOTS - 1) { "Chosen slot is not valid" }
+        require(chosenSlot != game.moonWheel.meeplePosition) { "Chosen slot must be different from Meeple position" }
+    }
+
+    private fun updatePlayerHeight(currentPlayer: Player)
+    {
+        val game = rootService.currentGame
+        checkNotNull(game) { "No game started yet." }
+
+        for (player in game.players) {
+            if (player != currentPlayer) {
+                if (player.travelledDistance % MOON_FACE_SLOTS == currentPlayer.travelledDistance % MOON_FACE_SLOTS) {
+                    currentPlayer.height++
+                }
+            }
+        }
+    }
+
     /**
      *  Allows the [Player] to place a Tile horizontally or vertically adjacent to
      *  another tile in his [Player.playerTileBoard].
@@ -158,12 +173,14 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  @throws IllegalArgumentException When no other tiles are adjacent to [selectedPlace],
      *  unless the [Player.playerTileBoard] is completely empty before.
      */
-    fun placeTile(selectedPlace: Coordinate, selectedTile: Tile, board: MutableMap<Coordinate,
-            Tile> = getCurrentPlayerBoard(), isSimulation: Boolean = false) {
+    fun placeTile(
+        selectedPlace: Coordinate, selectedTile: Tile, board: MutableMap<Coordinate,
+                Tile> = getCurrentPlayerBoard(), isSimulation: Boolean = false
+    ) {
 
         // Get current game and check if it is running
         val game = rootService.currentGame
-        checkNotNull(game) {"No game is currently running"}
+        checkNotNull(game) { "No game is currently running" }
 
         selectedTile.task1?.isSolved = false
         selectedTile.task2?.isSolved = false
@@ -173,51 +190,50 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         val boardCoordinates = board.keys
         val directionList = listOf(
             Coordinate(0, -1), //up
-            Coordinate(1,0),   //right
-            Coordinate(0,1),   //down
-            Coordinate(-1,0)   //left
+            Coordinate(1, 0),   //right
+            Coordinate(0, 1),   //down
+            Coordinate(-1, 0)   //left
         )
         var isThereANeighbor = false
-        for(direction in directionList){
+        for (direction in directionList) {
             val neighbor = Coordinate(
                 selectedPlace.xCoord + direction.xCoord,
                 selectedPlace.yCoord + direction.yCoord
             )
-            if (neighbor in boardCoordinates){
+            if (neighbor in boardCoordinates) {
                 isThereANeighbor = true
                 break
             }
         }
         //Check if place is already forgiven
-        if (selectedPlace in boardCoordinates){
+        if (selectedPlace in boardCoordinates) {
             throw IllegalArgumentException("Selected place has already a tile")
         }
 
-        if (!isThereANeighbor && board.isNotEmpty()){
+        if (!isThereANeighbor && board.isNotEmpty()) {
             throw IllegalArgumentException("Selected place is not orthogonal to an existing tile")
         }
 
         // placing the tile in players board
         // if it is the first one place it always on (0,0)
-        if (board.isEmpty()){
-            board[Coordinate(0,0)] = selectedTile
-        }
-        else{
-           board[selectedPlace] = selectedTile
+        if (board.isEmpty()) {
+            board[Coordinate(0, 0)] = selectedTile
+        } else {
+            board[selectedPlace] = selectedTile
         }
 
         //Go through every tile and checks if they are solved, when not try to solve them
-        for ((coordinate,tile) in board){
+        for ((coordinate, tile) in board) {
             //For task 1
-            if (tile.task1!=null && !tile.task1.isSolved){
+            if (tile.task1 != null && !tile.task1.isSolved) {
                 solveTask(tile.task1, coordinate, board, isSimulation)
             }
             //For task 2
-            if (tile.task2!=null && !tile.task2.isSolved){
+            if (tile.task2 != null && !tile.task2.isSolved) {
                 solveTask(tile.task2, coordinate, board, isSimulation)
             }
             //For task 3
-            if (tile.task3!=null && !tile.task3.isSolved){
+            if (tile.task3 != null && !tile.task3.isSolved) {
                 solveTask(tile.task3, coordinate, board, isSimulation)
             }
         }
@@ -227,7 +243,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         //TODO
         // game log
 
-        if(!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
+        if (!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
 
     }
 
@@ -237,26 +253,28 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  @param task one of the three tasks on a tile
      *  @param solveCoordinate the Coordinate of the tiel to solve
      */
-    private fun solveTask(task: TileTask, solveCoordinate: Coordinate, board: MutableMap<Coordinate,
-            Tile> = getCurrentPlayerBoard(), isSimulation: Boolean = false){
+    private fun solveTask(
+        task: TileTask, solveCoordinate: Coordinate, board: MutableMap<Coordinate,
+                Tile> = getCurrentPlayerBoard(), isSimulation: Boolean = false
+    ) {
 
         // Get current game and check if it is running
         val game = rootService.currentGame
-        checkNotNull(game) {"No game is currently running"}
+        checkNotNull(game) { "No game is currently running" }
 
         val directionList = listOf(
             Coordinate(0, -1), //up
-            Coordinate(1,0),   //right
-            Coordinate(0,1),   //down
-            Coordinate(-1,0)   //left
+            Coordinate(1, 0),   //right
+            Coordinate(0, 1),   //down
+            Coordinate(-1, 0)   //left
         )
 
         //counts all dots from each Color
         val colorCounts = task.tileDots.groupingBy { it }.eachCount()
-        val redDotsAmount = colorCounts[TileColor.RED]?: 0
-        val yellowDotsAmount = colorCounts[TileColor.YELLOW]?: 0
-        val cyanDotsAmount = colorCounts[TileColor.CYAN]?: 0
-        val blueDotsAmount = colorCounts[TileColor.BLUE]?: 0
+        val redDotsAmount = colorCounts[TileColor.RED] ?: 0
+        val yellowDotsAmount = colorCounts[TileColor.YELLOW] ?: 0
+        val cyanDotsAmount = colorCounts[TileColor.CYAN] ?: 0
+        val blueDotsAmount = colorCounts[TileColor.BLUE] ?: 0
 
         //Saves all visited neighbors
         val visitedRed = mutableSetOf<Coordinate>()
@@ -280,7 +298,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         var blueCount = 0
 
         //Now start [countNeighbors] on a Neighbor, because the start tiel does not count
-        for (direction in directionList){
+        for (direction in directionList) {
 
             val neighborCoordinate = Coordinate(
                 solveCoordinate.xCoord + direction.xCoord,
@@ -292,28 +310,33 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             //For every color, recursive call for countNeighbors and add a count to each color count
             when (tile?.tileColor) {
                 TileColor.RED -> if (neighborCoordinate !in visitedRed)
-                    redCount += countNeighbors(neighborCoordinate,TileColor.RED, visitedRed)
+                    redCount += countNeighbors(neighborCoordinate, TileColor.RED, visitedRed)
+
                 TileColor.YELLOW -> if (neighborCoordinate !in visitedYellow)
-                    yellowCount += countNeighbors(neighborCoordinate,TileColor.YELLOW, visitedYellow)
+                    yellowCount += countNeighbors(neighborCoordinate, TileColor.YELLOW, visitedYellow)
+
                 TileColor.CYAN -> if (neighborCoordinate !in visitedCyan)
                     cyanCount += countNeighbors(neighborCoordinate, TileColor.CYAN, visitedCyan)
+
                 TileColor.BLUE -> if (neighborCoordinate !in visitedBlue)
-                    blueCount += countNeighbors(neighborCoordinate,TileColor.BLUE, visitedBlue)
+                    blueCount += countNeighbors(neighborCoordinate, TileColor.BLUE, visitedBlue)
+
                 null -> {}
             }
         }
 
-        val taskIsFulfilled = redCount>=redDotsAmount && yellowCount>=yellowDotsAmount && cyanCount>=cyanDotsAmount &&
-                blueCount>=blueDotsAmount
+        val taskIsFulfilled =
+            redCount >= redDotsAmount && yellowCount >= yellowDotsAmount && cyanCount >= cyanDotsAmount &&
+                    blueCount >= blueDotsAmount
 
         //Check if you have the amount of all dots in each color in a task
-        if ((redDotsAmount+blueDotsAmount+yellowDotsAmount+cyanDotsAmount)>0 &&
+        if ((redDotsAmount + blueDotsAmount + yellowDotsAmount + cyanDotsAmount) > 0 &&
             taskIsFulfilled && game.players[game.currentPlayer].tokens > 0
         ) {
             //Set task to solved
             task.isSolved = true
             //Reduce player token by 1
-            if(!isSimulation) game.players[game.currentPlayer].tokens--
+            if (!isSimulation) game.players[game.currentPlayer].tokens--
         }
     }
 
@@ -323,16 +346,16 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         coordinate: Coordinate,
         color: TileColor,
         visited: MutableSet<Coordinate>
-    ): Int{
+    ): Int {
 
         // Get current game and check if it is running
         val game = rootService.currentGame
-        checkNotNull(game) {"No game is currently running"}
+        checkNotNull(game) { "No game is currently running" }
 
         //Termination condition:
 
         //If Tile was visited recursion will end (for every color)
-        if(coordinate in visited) return 0
+        if (coordinate in visited) return 0
 
         //If tile is null recursion will end
         val currentTile = game.players[game.currentPlayer].playerTileBoard[coordinate]
@@ -341,12 +364,12 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         }
 
         //If tile is not given color, recursion will end
-        if (currentTile.tileColor != color){
+        if (currentTile.tileColor != color) {
             return 0
         }
 
         //coordinate was visited so it goes to the visited list for each color
-       visited.add(coordinate)
+        visited.add(coordinate)
 
         //Count yourself
         var count = 1
@@ -355,12 +378,12 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
         val directionList = listOf(
             Coordinate(0, -1), //up
-            Coordinate(1,0),   //right
-            Coordinate(0,1),   //down
-            Coordinate(-1,0)   //left
+            Coordinate(1, 0),   //right
+            Coordinate(0, 1),   //down
+            Coordinate(-1, 0)   //left
         )
 
-        for(direction in directionList) {
+        for (direction in directionList) {
             val neighborCoordinate = Coordinate(
                 coordinate.xCoord + direction.xCoord,
                 coordinate.yCoord + direction.yCoord
