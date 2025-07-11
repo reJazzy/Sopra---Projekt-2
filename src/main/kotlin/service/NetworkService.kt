@@ -123,11 +123,10 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * @param playerList list of all player the game will be hosted with
      * @param isFirstGame indicator if played game is the first game
      * @param randomOrder indicator if playerList should be shuffled before start
-     * @param speed sets the speed of the bots, if some are in the game
      *
      * @throws IllegalStateException if [connectionState] != [ConnectionState.WAITING_FOR_GUEST]
      */
-    fun startNewHostedGame(playerList: List<Player>, isFirstGame: Boolean, randomOrder: Boolean, speed: Int) {
+    fun startNewHostedGame(playerList: List<Player>, isFirstGame: Boolean, randomOrder: Boolean) {
         check(connectionState == ConnectionState.WAITING_FOR_GUEST)
         { "currently not prepared to start a new hosted game." }
 
@@ -143,7 +142,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             },
             firstGame = isFirstGame,
             orderIsRandom = randomOrder,
-            simulationSpeed = speed,
             isNetwork = true
         )
 
@@ -207,7 +205,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             },
             message.isFirstGame,
             orderIsRandom = false,
-            simulationSpeed = 500,
             true
         )
 

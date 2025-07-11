@@ -49,7 +49,6 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * @param firstGame if firstGame is set to true, Players will start with fewer tokens.
      * @param orderIsRandom if orderIsRandom is true, the starting order will be randomized. Otherwise, the same order
      *                      as playerNames and playerColors will be used.
-     * @param simulationSpeed the starting simulation speed.
      * @param isNetwork if isNetwork is true, the players will be network players. Otherwise, local or bots.
      *
      * @return This function has no return value.
@@ -60,7 +59,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      */
     fun startGame(
         playerNames: List<String>, playerColors: List<PlayerColor>, playerBotType: List<Int>, firstGame: Boolean,
-        orderIsRandom: Boolean, simulationSpeed: Int, isNetwork: Boolean
+        orderIsRandom: Boolean, isNetwork: Boolean
     ) {
         require(playerNames.size in 2..MAX_PLAYER_LIMIT) { "Amount of players need to be in between 2-4" }
         require((playerNames.size == playerColors.size)) { "Number of player names should be equal to colors" }
@@ -117,7 +116,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         // Initializing the game.
         val game = NovaLunaGame(
-            players = playerList, currentPlayer = 0, simulationSpeed = simulationSpeed,
+            players = playerList, currentPlayer = 0,
             currentState = 0, moonWheel = moonWheel, networkGame = isNetwork
         )
         rootService.currentGame = game

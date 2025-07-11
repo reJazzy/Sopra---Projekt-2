@@ -89,7 +89,6 @@ class HostMenuScene2(private val rootService: RootService, sessionID: String) : 
                 playerList = player,
                 isFirstGame = firstGameCheckBox.isChecked,
                 randomOrder = false,
-                speed = 500 // normal speed as default
             )
         }
     }
@@ -107,7 +106,6 @@ class HostMenuScene2(private val rootService: RootService, sessionID: String) : 
                 playerList = player,
                 isFirstGame = firstGameCheckBox.isChecked,
                 randomOrder = true,
-                speed = 500 // normal speed as default
             )
         }
     }

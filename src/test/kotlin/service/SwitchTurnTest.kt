@@ -20,7 +20,6 @@ class SwitchTurnTest {
             listOf(0,0,0,0),
             false,
             false,
-            50,
             false
         )
     }

@@ -26,7 +26,6 @@ class PlaceTileTest {
             listOf(0, 0, 0, 0),
             false,
             false,
-            10,
             false,
         )
     }
@@ -588,7 +587,6 @@ class PlaceTileTest {
             listOf(0, 0),
             false,
             false,
-            10,
             false,
         )
         val game = rootService.currentGame

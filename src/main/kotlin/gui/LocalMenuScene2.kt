@@ -92,7 +92,6 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
                     playerBotType = bots,
                     firstGame = firstGameCheckBox.isChecked,
                     orderIsRandom = false,
-                    simulationSpeed = 1000, // normal speed as default
                     isNetwork = false
                 )
             } else {
@@ -117,7 +116,6 @@ class LocalMenuScene2 (private val rootService: RootService) : MenuScene(width =
                     playerBotType = bots,
                     firstGame = firstGameCheckBox.isChecked,
                     orderIsRandom = true,
-                    simulationSpeed = 1000, // normal speed as default
                     isNetwork = false
                 )
             } else {

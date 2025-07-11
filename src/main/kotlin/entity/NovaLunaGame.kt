@@ -18,7 +18,6 @@ import tools.aqua.bgw.util.Coordinate
  */
 class NovaLunaGame(
     var currentPlayer: Int,
-    var simulationSpeed: Int,
     var tokenAmount : Int = 21,
     var currentState: Int,
     var trackRefilled : Boolean = false,
@@ -28,4 +27,6 @@ class NovaLunaGame(
     val drawPile: MutableList<Tile> = mutableListOf(),
     val gameLog: GameLog = GameLog(),
     var lastPlacedTile : Pair<Tile, Coordinate>? = null
-)
+) {
+    var simulationSpeed = 1000
+}

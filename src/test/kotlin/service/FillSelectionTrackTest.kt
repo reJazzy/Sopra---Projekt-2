@@ -20,7 +20,7 @@ class FillSelectionTrackTest {
         rootService = RootService()
         rootService.gameService.startGame(
             playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = false,
-            orderIsRandom = false, simulationSpeed = 50, isNetwork = false
+            orderIsRandom = false, isNetwork = false
         )
     }
 
