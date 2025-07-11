@@ -84,7 +84,7 @@ class NovaLunaNetworkClient(
                 networkService.connectionState == ConnectionState.WAITING_FOR_INIT)
 
         otherPlayers = (otherPlayers ?: emptyList()) + notification.sender
-        networkService.refreshHostMenuScene()
+        networkService.updateHostMenuScene()
     }
 
     /**
@@ -103,7 +103,7 @@ class NovaLunaNetworkClient(
             otherPlayers = otherPlayers?.filter { it != notification.sender }
         }
 
-        networkService.refreshHostMenuScene()
+        networkService.updateHostMenuScene()
     }
 
     /**
@@ -111,7 +111,6 @@ class NovaLunaNetworkClient(
      * status is [GameActionResponseStatus.SUCCESS] otherwise [IllegalStateException].
      */
     override fun onGameActionResponse(response: GameActionResponse) {
-        println(">>> onGameActionResponse has been called!!!")
         check(networkService.connectionState == ConnectionState.MY_TURN ||
                 networkService.connectionState == ConnectionState.OPPONENT)
         { "not currently playing in a network game."}
@@ -128,7 +127,6 @@ class NovaLunaNetworkClient(
     @GameActionReceiver
     @Suppress("UNUSED_PARAMETER", "unused")
     fun onInitReceived(message: InitMessage, sender: String) {
-        println("<<< InitMessage received!")
         networkService.startNewJoinedGame(message)
     }
 
@@ -138,7 +136,6 @@ class NovaLunaNetworkClient(
     @GameActionReceiver
     @Suppress("UNUSED_PARAMETER", "unused")
     fun onTurnReceived(message: TurnMessage, sender: String) {
-        println("<<< TurnMessage received!")
         networkService.receiveTurn(message = message)
     }
 

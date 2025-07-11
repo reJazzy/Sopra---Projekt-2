@@ -21,7 +21,7 @@ class StartGameTest {
         rootService = RootService()
         rootService.gameService.startGame(
             playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = false,
-            orderIsRandom = false, simulationSpeed = 50, isNetwork = false
+            orderIsRandom = false, isNetwork = false
         )
 
         val currentGame = rootService.currentGame
@@ -35,7 +35,7 @@ class StartGameTest {
         assertNull(currentGame.moonWheel.slots[currentGame.moonWheel.meeplePosition])
 
         // check if simulationSpeed is initialized correctly
-        assertEquals(50, currentGame.simulationSpeed)
+        assertEquals(1000, currentGame.simulationSpeed)
 
         // check if players are initialized with the correct names and colors
         assertEquals("Elias", currentGame.players[0].name)
@@ -76,7 +76,7 @@ class StartGameTest {
         rootService = RootService()
         rootService.gameService.startGame(
             playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = false,
-            orderIsRandom = false, simulationSpeed = 50, isNetwork = true
+            orderIsRandom = false, isNetwork = true
         )
 
         val currentGame = rootService.currentGame
@@ -90,7 +90,7 @@ class StartGameTest {
         assertNull(currentGame.moonWheel.slots[currentGame.moonWheel.meeplePosition])
 
         // check if simulationSpeed is initialized correctly
-        assertEquals(50, currentGame.simulationSpeed)
+        assertEquals(1000, currentGame.simulationSpeed)
 
         // check if players are initialized with the correct names and colors
         assertEquals("Elias", currentGame.players[0].name)
@@ -131,7 +131,7 @@ class StartGameTest {
         rootService = RootService()
         rootService.gameService.startGame(
             playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = false,
-            orderIsRandom = false, simulationSpeed = 50, isNetwork = false
+            orderIsRandom = false, isNetwork = false
         )
 
         val currentGame = rootService.currentGame
@@ -145,7 +145,7 @@ class StartGameTest {
         assertNull(currentGame.moonWheel.slots[currentGame.moonWheel.meeplePosition])
 
         // check if simulationSpeed is initialized correctly
-        assertEquals(50, currentGame.simulationSpeed)
+        assertEquals(1000, currentGame.simulationSpeed)
 
         // check if players are initialized with the correct names and colors
         assertEquals("Elias", currentGame.players[0].name)
@@ -179,7 +179,7 @@ class StartGameTest {
         rootService = RootService()
         rootService.gameService.startGame(
             playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = false,
-            orderIsRandom = false, simulationSpeed = 50, isNetwork = false
+            orderIsRandom = false, isNetwork = false
         )
 
         val currentGame = rootService.currentGame
@@ -193,7 +193,7 @@ class StartGameTest {
         assertNull(currentGame.moonWheel.slots[currentGame.moonWheel.meeplePosition])
 
         // check if simulationSpeed is initialized correctly
-        assertEquals(50, currentGame.simulationSpeed)
+        assertEquals(1000, currentGame.simulationSpeed)
 
         // check if players are initialized with the correct names and colors
         assertEquals("Elias", currentGame.players[0].name)
@@ -230,7 +230,7 @@ class StartGameTest {
         rootService = RootService()
         rootService.gameService.startGame(
             playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = true,
-            orderIsRandom = false, simulationSpeed = 50, isNetwork = false
+            orderIsRandom = false, isNetwork = false
         )
 
         val currentGame = rootService.currentGame
@@ -244,7 +244,7 @@ class StartGameTest {
         assertNull(currentGame.moonWheel.slots[currentGame.moonWheel.meeplePosition])
 
         // check if simulationSpeed is initialized correctly
-        assertEquals(50, currentGame.simulationSpeed)
+        assertEquals(1000, currentGame.simulationSpeed)
 
         // check if players are initialized with the correct names and colors
         assertEquals("Elias", currentGame.players[0].name)
@@ -278,7 +278,7 @@ class StartGameTest {
         rootService = RootService()
         rootService.gameService.startGame(
             playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = true,
-            orderIsRandom = false, simulationSpeed = 50, isNetwork = false
+            orderIsRandom = false, isNetwork = false
         )
 
         val currentGame = rootService.currentGame
@@ -292,7 +292,7 @@ class StartGameTest {
         assertNull(currentGame.moonWheel.slots[currentGame.moonWheel.meeplePosition])
 
         // check if simulationSpeed is initialized correctly
-        assertEquals(50, currentGame.simulationSpeed)
+        assertEquals(1000, currentGame.simulationSpeed)
 
         // check if players are initialized with the correct names and colors
         assertEquals("Elias", currentGame.players[0].name)
@@ -329,7 +329,7 @@ class StartGameTest {
         rootService = RootService()
         rootService.gameService.startGame(
             playerNames = playerNames, playerColors = playerColors, playerBotType = playerBotTypes, firstGame = true,
-            orderIsRandom = false, simulationSpeed = 50, isNetwork = false
+            orderIsRandom = false, isNetwork = false
         )
 
         val currentGame = rootService.currentGame
@@ -343,7 +343,7 @@ class StartGameTest {
         assertNull(currentGame.moonWheel.slots[currentGame.moonWheel.meeplePosition])
 
         // check if simulationSpeed is initialized correctly
-        assertEquals(50, currentGame.simulationSpeed)
+        assertEquals(1000, currentGame.simulationSpeed)
 
         // check if players are initialized with the correct names and colors
         assertEquals("Elias", currentGame.players[0].name)
@@ -388,7 +388,6 @@ class StartGameTest {
                 playerBotType = playerBotTypes,
                 firstGame = false,
                 orderIsRandom = false,
-                simulationSpeed = 50,
                 isNetwork = false
             )
         }
@@ -413,7 +412,6 @@ class StartGameTest {
                 playerBotType = playerBotTypes,
                 firstGame = false,
                 orderIsRandom = false,
-                simulationSpeed = 50,
                 isNetwork = false
             )
         }
@@ -435,7 +433,6 @@ class StartGameTest {
                 playerBotType = playerBotTypes,
                 firstGame = false,
                 orderIsRandom = false,
-                simulationSpeed = 50,
                 isNetwork = false
             )
         }
@@ -457,7 +454,6 @@ class StartGameTest {
                 playerBotType = playerBotTypes,
                 firstGame = false,
                 orderIsRandom = false,
-                simulationSpeed = 50,
                 isNetwork = false
             )
         }

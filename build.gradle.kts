@@ -49,6 +49,7 @@ dependencies {
     implementation(group = "tools.aqua", name = "bgw-net-common", version = "0.10")
     implementation(group = "tools.aqua", name = "bgw-net-client", version = "0.10")
     implementation(group = "edu.udo.cs.sopra", name = "ntf", version = "1.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
 }
 
 /* This is how you can add the HowToPlay.pdf to the distribution zip file */
@@ -67,3 +68,4 @@ ignoreClassesInCoverageReport("") // Add any class you want to ignore here
 tasks.clean {
     delete.add("public")
 }
+

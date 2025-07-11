@@ -7,6 +7,9 @@ import entity.TileTask
 import tools.aqua.bgw.util.Coordinate
 import kotlin.test.*
 
+/**
+ * class that provides tests for the placeTile function in [PlayerActionService]
+ */
 class PlaceTileTest {
 
     private lateinit var rootService: RootService
@@ -23,7 +26,6 @@ class PlaceTileTest {
             listOf(0, 0, 0, 0),
             false,
             false,
-            10,
             false,
         )
     }
@@ -573,6 +575,9 @@ class PlaceTileTest {
         assertEquals(0, player.tokens)
     }
 
+    /**
+     * test if multiple tasks are solved correctly when switching between 2 players
+     */
     @Test
     fun testAfterSwitchTurn() {
         rootService.currentGame = null
@@ -582,7 +587,6 @@ class PlaceTileTest {
             listOf(0, 0),
             false,
             false,
-            10,
             false,
         )
         val game = rootService.currentGame
@@ -605,7 +609,6 @@ class PlaceTileTest {
         rootService.playerActionService.placeTile(Coordinate(0, 0), selectedTile)
         assertEquals(20, game.players[game.currentPlayer].tokens)
         rootService.gameService.switchTurn()
-        println("Zug 1 beendet")
 
         val selectedTile2 = game.moonWheel.slots[2]
         checkNotNull(selectedTile2)
@@ -613,7 +616,6 @@ class PlaceTileTest {
         rootService.playerActionService.placeTile(Coordinate(0, 0), selectedTile2)
         assertEquals(20, game.players[game.currentPlayer].tokens)
         rootService.gameService.switchTurn()
-        println("Zug 2 beendet")
 
         val selectedTile3 = game.moonWheel.slots[3]
         checkNotNull(selectedTile3)
@@ -623,7 +625,6 @@ class PlaceTileTest {
         assertEquals(20, game.players[game.currentPlayer].tokens)
         rootService.gameService.switchTurn()
         assertEquals(null, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
-        println("Zug 3 beendet")
 
         val selectedTile4 = game.moonWheel.slots[4]
         checkNotNull(selectedTile4)
@@ -633,7 +634,55 @@ class PlaceTileTest {
         assertEquals(20, game.players[game.currentPlayer].tokens)
         rootService.gameService.switchTurn()
         assertEquals(selectedTile3, game.players[game.currentPlayer].playerTileBoard[Coordinate(0, -1)])
-        println("Zug 4 beendet")
+    }
+
+    /**
+     * test if empty tasks are handled correctly
+     */
+    @Test
+    fun testPlaceTileTileWithoutTasks(){
+        val game = rootService.currentGame
+        checkNotNull(game)
+
+        val player = game.players[game.currentPlayer]
+
+        val coordinate1 = Coordinate(0, 0)
+        val tile1 = Tile(
+            0,
+            1,
+            TileTask(false, mutableListOf()),
+            null,
+            null,
+            TileColor.YELLOW
+        )
+        player.playerTileBoard[coordinate1] = tile1
+
+        val coordinate2 = Coordinate(1, 0)
+        val tile2 = Tile(
+            1,
+            1,
+            TileTask(false, mutableListOf()),
+            null,
+            null,
+            TileColor.YELLOW
+        )
+        rootService.playerActionService.placeTile(coordinate2, tile2)
+
+        val coordinate3 = Coordinate(2, 0)
+        val tile3 = Tile(
+            1,
+            1,
+            TileTask(false, mutableListOf(TileColor.YELLOW)),
+            null,
+            null,
+            TileColor.CYAN
+        )
+        rootService.playerActionService.placeTile(coordinate3, tile3)
+
+        assertEquals(false,tile1.task1!!.isSolved)
+        assertEquals(false,tile2.task1!!.isSolved)
+        assertEquals(true,tile3.task1!!.isSolved)
+        assertEquals(19, player.tokens)
     }
 
 }

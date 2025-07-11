@@ -37,7 +37,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      *
      * @throws IllegalStateException if already connected to another game or connection attempt fails
      */
-    // TODO: Wird in der GUI aufgerufen, wenn in HostMenuScene der Host Button angeklickt wird
     fun hostGame(secret: String, name: String, sessionID: String) {
         if (!connect(secret, name)) {
             error("Connection failed $secret $name")
@@ -124,34 +123,33 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * @param playerList list of all player the game will be hosted with
      * @param isFirstGame indicator if played game is the first game
      * @param randomOrder indicator if playerList should be shuffled before start
-     * @param speed sets the speed of the bots, if some are in the game
      *
      * @throws IllegalStateException if [connectionState] != [ConnectionState.WAITING_FOR_GUEST]
      */
-    fun startNewHostedGame(playerList: List<Player>, isFirstGame: Boolean, randomOrder: Boolean, speed: Int) {
+    fun startNewHostedGame(playerList: List<Player>, isFirstGame: Boolean, randomOrder: Boolean) {
         check(connectionState == ConnectionState.WAITING_FOR_GUEST)
         { "currently not prepared to start a new hosted game." }
 
         rootService.gameService.startGame(
-            playerList.map { it.name },
-            playerList.map { it.playerColor },
-            playerList.map {
+            playerNames = playerList.map { it.name },
+            playerColors = playerList.map { it.playerColor },
+            playerBotType = playerList.map {
                 when (it.playerType) {
                     PlayerType.RANDOM_BOT -> 1
                     PlayerType.HARD_BOT -> 2
                     else -> 0
                 }
             },
-            isFirstGame,
-            randomOrder,
-            speed,
-            true
+            firstGame = isFirstGame,
+            orderIsRandom = randomOrder,
+            isNetwork = true
         )
 
         val game = rootService.currentGame
+
         checkNotNull(game) { "game should not be null right after starting it." }
 
-        val networkPlayerList = playerList.map { player ->
+        val networkPlayerList = game.players.map { player ->
             edu.udo.cs.sopra.ntf.subtypes.Player(
                 player.name,
                 convertColor(player.playerColor)
@@ -170,7 +168,11 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         updateStateAfterTurn(game)
 
         client?.sendGameActionMessage(message)
-        println(">>> InitMessage sent to all players!")
+
+        if(rootService.networkService.client?.playerType == PlayerType.RANDOM_BOT ||
+            rootService.networkService.client?.playerType == PlayerType.HARD_BOT) {
+            rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+        }
     }
 
     /**
@@ -202,8 +204,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
                 }
             },
             message.isFirstGame,
-            false,
-            1,
+            orderIsRandom = false,
             true
         )
 
@@ -216,6 +217,11 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
         game.trackRefilled = false
 
         updateStateAfterTurn(game)
+
+        if(rootService.networkService.client?.playerType == PlayerType.RANDOM_BOT ||
+            rootService.networkService.client?.playerType == PlayerType.HARD_BOT) {
+            rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
+        }
     }
 
     /**
@@ -239,6 +245,7 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
         val message = TurnMessage(tileID, x, y, refillTrack)
         client?.sendGameActionMessage(message)
+        game.trackRefilled = false
 
         updateStateAfterTurn(game)
     }
@@ -251,7 +258,6 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
      * @param message [TurnMessage] (please look up yourself what data it contains)
      */
     fun receiveTurn(message: TurnMessage) {
-        println(">>> receiveTurn called for ${client?.playerName}")
 
         check(connectionState == ConnectionState.OPPONENT) {
             "Currently not expecting an opponent's turn."
@@ -261,24 +267,23 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
             "Game is null during network playthrough – this shouldn't happen."
         }
 
+        if (message.refillTrack || game.moonWheel.slots.all { it == null }) {
+            rootService.playerActionService.fillSelectionTrack()
+        }
+
         val index = game.moonWheel.slots.indexOfFirst { it?.id == message.tileId }
         require(index != -1) {
             "Tile with ID ${message.tileId} not found on moon wheel."
         }
 
-        val tile = game.moonWheel.slots[index]!!
+        val tile = game.moonWheel.slots[index]
+        checkNotNull(tile)
         rootService.playerActionService.chooseTile(index)
-        rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)
-
-        if (message.refillTrack) {
-            rootService.playerActionService.fillSelectionTrack()
+        if(!(message.x == 0 && message.y == 0)) {
+            rootService.playerActionService.placeTile(Coordinate(message.x, message.y), tile)
         }
 
-        println(">>> old currentPlayer = ${game.players[game.currentPlayer].name}")
-
         rootService.gameService.switchTurn()
-
-        println(">>> new currentPlayer = ${game.players[game.currentPlayer].name}")
 
         updateStateAfterTurn(game)
     }
@@ -297,10 +302,10 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
 
     /**
      * Function that will be called, if a player joins or leave while the host is in
-     * [ConnectionState.WAITING_FOR_GUEST]. It calls the refreshHostMenuScene which should update the HostMenuScene
+     * [ConnectionState.WAITING_FOR_GUEST]. It calls the updateHostMenuScene which should update the HostMenuScene
      * and display all players, that are connected to the given session (before actually starting the game).
      */
-    fun refreshHostMenuScene() {
+    fun updateHostMenuScene() {
         onAllRefreshables {
             refreshHostMenuScene()
         }
@@ -334,19 +339,13 @@ class NetworkService(private val rootService: RootService) : AbstractRefreshingS
     }
 
     private fun updateStateAfterTurn(game: NovaLunaGame) {
-        println(">>> currentPlayer name is ${game.players[game.currentPlayer].name}")
-        println(">>> checking state for player ${client?.playerName}")
-
         if(game.players[game.currentPlayer].name == client?.playerName) {
-            println(">>> I am the current player. Setting MY_TURN")
-
             updateConnectionState(ConnectionState.MY_TURN)
         } else {
-            println(">>> I am not the current player. Setting OPPONENT")
-
             updateConnectionState(ConnectionState.OPPONENT)
         }
     }
+
 
     /** contains the Server Address and the game id */
     companion object {

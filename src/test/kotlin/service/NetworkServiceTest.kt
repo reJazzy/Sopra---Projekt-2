@@ -89,8 +89,7 @@ class NetworkServiceTest {
         rootServiceHost.networkService.startNewHostedGame(
             listOf(player3, player2, player1, host),
             isFirstGame = true,
-            randomOrder = false,
-            speed = 1
+            randomOrder = false
         )
     }
 

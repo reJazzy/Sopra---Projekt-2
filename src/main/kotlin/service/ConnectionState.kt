@@ -37,7 +37,7 @@ enum class ConnectionState {
     WAITING_FOR_JOIN_CONFIRMATION,
 
     /**
-     * joined game as a guest and waiting for host to send init message (i.e. [NetWarGameInitMessage])
+     * joined game as a guest and waiting for host to send init message (i.e. NetWarGameInitMessage)
      */
     WAITING_FOR_INIT,
 

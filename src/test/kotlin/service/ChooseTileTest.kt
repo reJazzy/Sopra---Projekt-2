@@ -24,7 +24,6 @@ class ChooseTileTest {
             listOf(0,0),
             false,
             false,
-            50,
             false
         )
     }
