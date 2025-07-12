@@ -145,12 +145,15 @@ class BotService(private val rootService: RootService) {
         val currentGame = rootService.currentGame
         checkNotNull(currentGame) { "No game is currently running." }
 
-        val maxScoreNoRefill = scoreNoRefill.maxBy { it.third }
+        val maxScoreNoRefill = scoreNoRefill.maxByOrNull { it.third }
         val maxScoreWithRefill = scoreWithRefill.maxByOrNull { it.third }
 
-        val shouldRefill = maxScoreWithRefill != null && maxScoreWithRefill.third > maxScoreNoRefill.third
+        val shouldRefill = maxScoreNoRefill != null && maxScoreWithRefill != null
+                && maxScoreWithRefill.third > maxScoreNoRefill.third
 
-        if (shouldRefill) {
+        val mustRefill = scoreNoRefill.isEmpty()
+
+        if (mustRefill || shouldRefill) {
             rootService.playerActionService.fillSelectionTrack()
             checkNotNull(maxScoreWithRefill)
             rootService.playerActionService.chooseTile(
@@ -160,6 +163,7 @@ class BotService(private val rootService: RootService) {
             // check to not place the first tile twice as it is already placed in refreshAfterTileChosen
             placeIfNotFirst(maxScoreWithRefill)
         } else {
+            checkNotNull(maxScoreNoRefill)
             rootService.playerActionService.chooseTile(
                 currentGame.moonWheel.slots
                     .indexOf(maxScoreNoRefill.first)
