@@ -518,8 +518,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Place meeple
         val meeplePos = game.moonWheel.meeplePosition
-        meepleView.posX = moonWheelSlots[0].xCoord - meepleView.width / 2
-        meepleView.posY = moonWheelSlots[0].yCoord - meepleView.height / 2
+        meepleView.posX = moonWheelSlots[meeplePos].xCoord - meepleView.width / 2
+        meepleView.posY = moonWheelSlots[meeplePos].yCoord - meepleView.height / 2
         addComponents(meepleView)
 
         // Place player tokens
