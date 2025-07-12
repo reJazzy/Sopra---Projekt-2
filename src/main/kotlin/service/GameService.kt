@@ -264,7 +264,20 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         val savedState = json["savedState"].asInt
         if(savedState == -1) throw IllegalArgumentException("No save game found!")
-        else loadState(savedState)
+        else {
+            rootService.currentGame = NovaLunaGame(
+                currentPlayer = 0,
+                currentState = 0,
+                trackRefilled = false,
+                networkGame = false,
+                players = mutableListOf(),
+                moonWheel = MoonWheel(mutableListOf()),
+                drawPile = mutableListOf(),
+                lastPlacedTile = null
+            )
+            // overwrites all the game attributes with the saved state
+            loadState(savedState)
+        }
     }
 
     /**
