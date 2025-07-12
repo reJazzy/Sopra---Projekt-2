@@ -8,8 +8,8 @@ import entity.TileColor
 import entity.TileTask
 import service.bot.THREE_TILES
 import tools.aqua.bgw.util.Coordinate
-import java.io.File
-import com.google.gson.Gson
+//import java.io.File
+//import com.google.gson.Gson
 
 const val MOON_WHEEL_SLOTS = 12
 const val MOON_FACE_SLOTS = 24
@@ -418,23 +418,8 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
             game.currentState--
             game.undoneTurn = true
-
-            val file = game.gameLog.saveFile
-            val lines = file.readLines().toMutableList()
-
-            //Update current state in save file
-            lines[0] = "${game.currentState}"
-
-            file.bufferedWriter().use { writer ->
-                lines.forEach { line ->
-                    writer.write(line)
-                    writer.newLine()
-                }
-            }
-
-            val newState = lines[game.currentState]
-
-            //TODO Gamestate auf newState setzen
+            //Load new state
+            rootService.gameService.loadState(game.currentState)
         }
     }
 
@@ -454,25 +439,8 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         if (!game.networkGame) {
 
             game.currentState++
-
-            val file = game.gameLog.saveFile
-            val lines = file.readLines().toMutableList()
-
-            if (lines.size == game.currentState) {game.undoneTurn = false}
-
-            //Update current state in save file
-            lines[0] = "${game.currentState}"
-
-            file.bufferedWriter().use { writer ->
-                lines.forEach { line ->
-                    writer.write(line)
-                    writer.newLine()
-                }
-            }
-
-            val newState = lines[game.currentState]
-
-            //TODO Gamestate auf newState setzen
+            //Load new state
+            rootService.gameService.loadState(game.currentState)
         }
     }
 
