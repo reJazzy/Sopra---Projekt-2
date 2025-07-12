@@ -13,6 +13,9 @@ import gui.THREE_PLAYERS
 import tools.aqua.bgw.util.Coordinate
 
 import java.io.File
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import entity.GameLogEntry
 import java.lang.Thread.sleep
 
 /**
@@ -200,6 +203,29 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         if (!game.networkGame) {
             val file = game.gameLog.saveFile
+            val entry = GameLogEntry(
+                savedState = game.savedState,
+                currentState = game.currentState,
+                currentPlayer = game.currentPlayer,
+                undoneTurn = game.undoneTurn,
+                players = game.players,
+                moonWheel = game.moonWheel,
+                drawPile = game.drawPile
+            )
+
+            val gson: Gson = GsonBuilder().setPrettyPrinting().create()
+            val json = gson.toJson(entry)
+
+            file.appendText(json + ", \n")
+            game.undoneTurn = false
+        }
+    }
+    fun logOld() {
+        val game = rootService.currentGame
+        checkNotNull(game) { "There is no game currently running" }
+
+        if (!game.networkGame) {
+            val file = game.gameLog.saveFile
 
             val json = """
             "savedState": "${game.savedState}",    
@@ -292,6 +318,22 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // TODO
     }
 
+    fun loadState(stateIndex: Int) {
+        val game = rootService.currentGame
+        checkNotNull(game) { "There is no game currently running" }
+
+        val file = game.gameLog.saveFile
+        val fileString = file.readText()
+
+        val index = fileString.lastIndexOf("\"currentState\": $stateIndex")
+        val targetState = stateIndex + 1
+        val indexEnd = fileString.lastIndexOf("\"currentState\": $targetState")
+
+
+        //TODO Loading by using subString from index to indexEnd. Need to find exact offset so it works properly.
+        //TODO also watch out for the case if we're loading the last currentState and no targetState exists.
+    }
+
     /**
      * Switches control to the next player and checks for endGame Conditions
      *
@@ -301,7 +343,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * Postcondition:
      * - if the [MoonWheel.slots] is empty -> fill the track
      * - if a endGame condition is triggered, [endGame] will be called
-     *  1. if the [NovaLunaGame.drawPile] and [entity.MoonWheel.slots] are empty => endGame
+     *  1. if the [NovaLunaGame.drawPile] and [MoonWheel.slots] are empty => endGame
      *  2. if a player has no [Player.tokens] left => endGame
      * - if no endGame condition is fulfilled =>
      *  set the [NovaLunaGame.currentPlayer] to the player with the lowest [Player.travelledDistance]
@@ -431,6 +473,9 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 .thenBy { it.travelledDistance }
                 .thenByDescending { it.height }
         )
+        //remove last , string
+        val file = game.gameLog.saveFile
+        file.writeText(file.readText().trimEnd(',', '\n', ' '))
 
         rootService.currentGame = null
 
