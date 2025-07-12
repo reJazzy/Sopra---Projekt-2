@@ -633,16 +633,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             }
         }
 
-        CoroutineScope(Dispatchers.Default).launch {
-            try {
-                delay(simulationSpeed.toLong())
+        // Bot setup
+        if (currentPlayer.playerType != PlayerType.LOCAL) {
+            val delay = DelayAnimation(simulationSpeed)
+            delay.onFinished = {
                 rootService.botService.doBotTurn(currentPlayer.playerType)
-            } catch (e: CancellationException) {
-                println("Bot-Zug abgebrochen (CoroutineScope): ${e.message}")
-            } catch (e: Exception) {
-                println("Fehler beim Bot-Zug: ${e.message}")
             }
+            this.playAnimation(delay)
         }
+
 
 
         selectedTile = null
