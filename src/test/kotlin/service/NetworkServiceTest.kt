@@ -6,6 +6,15 @@ import edu.udo.cs.sopra.ntf.messages.TurnMessage
 import entity.Player
 import entity.PlayerColor
 import entity.PlayerType
+import org.junit.jupiter.api.assertThrows
+import tools.aqua.bgw.net.common.notification.PlayerLeftNotification
+import tools.aqua.bgw.net.common.response.CreateGameResponse
+import tools.aqua.bgw.net.common.response.CreateGameResponseStatus
+import tools.aqua.bgw.net.common.response.Errors
+import tools.aqua.bgw.net.common.response.GameActionResponse
+import tools.aqua.bgw.net.common.response.GameActionResponseStatus
+import tools.aqua.bgw.net.common.response.JoinGameResponse
+import tools.aqua.bgw.net.common.response.JoinGameResponseStatus
 import tools.aqua.bgw.util.Coordinate
 import java.lang.Thread.sleep
 
@@ -23,6 +32,7 @@ import java.lang.Thread.sleep
  */
 class NetworkServiceTest {
     private lateinit var rootServiceHost: RootService
+    private lateinit var rootServiceHost2: RootService
     private lateinit var rootServiceGuest: RootService
     private lateinit var rootServiceGuest2: RootService
     private lateinit var rootServiceGuest3: RootService
@@ -60,7 +70,7 @@ class NetworkServiceTest {
         val host = Player(
             name = "Test Host",
             height = 0,
-            playerType = PlayerType.NETWORK,
+            playerType = PlayerType.HARD_BOT,
             playerColor = PlayerColor.BLACK
         )
 
@@ -74,7 +84,7 @@ class NetworkServiceTest {
         val player2 = Player(
             name = "Test Guest2",
             height = 2,
-            playerType = PlayerType.NETWORK,
+            playerType = PlayerType.HARD_BOT,
             playerColor = PlayerColor.BLUE
         )
 
@@ -252,6 +262,9 @@ class NetworkServiceTest {
      */
     @Test
     fun testDisconnect() {
+
+        assertThrows <UninitializedPropertyAccessException> { rootServiceHost.networkService.disconnect() }
+
         initConnections()
 
         rootServiceHost.networkService.disconnect()
@@ -262,6 +275,249 @@ class NetworkServiceTest {
 
         assertNull(rootServiceHost.networkService.client)
         assertNull(rootServiceGuest.networkService.client)
+    }
+
+    ///////////////////// FALSE CASE TESTING ///////////////////////////////
+
+    /**
+     * Test if host and game does not work if the secret or the name is false
+     */
+    @Test
+    fun testFalseHostAndJoinGame() {
+        rootServiceHost = RootService()
+        rootServiceHost.networkService.disconnect()
+
+        rootServiceGuest = RootService()
+        rootServiceGuest.networkService.disconnect()
+
+        val uniqueSessionID = System.currentTimeMillis().toString()
+        // wrong secret
+        assertThrows<IllegalStateException> {
+            rootServiceHost.networkService.hostGame(
+                "neumond24",
+                "Test Host",
+                uniqueSessionID
+            )
+        }
+
+        rootServiceHost.networkService.hostGame(NETWORK_SECRET, "Test Host", uniqueSessionID)
+        rootServiceHost.waitForState(ConnectionState.WAITING_FOR_GUEST)
+        val sessionID = rootServiceHost.networkService.client?.sessionID
+        assertNotNull(sessionID)
+
+        // wrong secret
+        assertThrows<java.lang.IllegalStateException> {
+            rootServiceGuest.networkService.joinGame(
+                "neumond34",
+                "Test Guest",
+                uniqueSessionID
+            )
+        }
+    }
+
+    /**
+     * Test if connect fails, if a player is already connected
+     */
+    @Test
+    fun testFailConnect() {
+        initConnections()
+
+        rootServiceHost2 = RootService()
+        rootServiceHost2.networkService.disconnect()
+
+        val uniqueSessionID2 = System.currentTimeMillis().toString()
+        rootServiceHost2.networkService.hostGame(NETWORK_SECRET, "Test Host", uniqueSessionID2)
+        rootServiceHost2.waitForState(ConnectionState.WAITING_FOR_GUEST)
+        val sessionID2 = rootServiceHost.networkService.client?.sessionID
+        assertNotNull(sessionID2)
+
+        // Already connected to host while trying to connect to host2
+        assertThrows<IllegalArgumentException> {
+            rootServiceGuest.networkService.joinGame(NETWORK_SECRET, "Test Guest", uniqueSessionID2)
+        }
+    }
+
+    /**
+     * Test if hostGame throws exception when the host is in the wrong state
+     */
+    @Test
+    fun testFailStartNewHostedGame() {
+        initConnections()
+
+        setGame()
+
+        val host = Player(
+            name = "Test Host",
+            height = 0,
+            playerType = PlayerType.HARD_BOT,
+            playerColor = PlayerColor.BLACK
+        )
+
+        val player1 = Player(
+            name = "Test Guest",
+            height = 1,
+            playerType = PlayerType.NETWORK,
+            playerColor = PlayerColor.WHITE
+        )
+
+        val player2 = Player(
+            name = "Test Guest2",
+            height = 2,
+            playerType = PlayerType.HARD_BOT,
+            playerColor = PlayerColor.BLUE
+        )
+
+        val player3 = Player(
+            name = "Test Guest3",
+            height = 3,
+            playerType = PlayerType.RANDOM_BOT,
+            playerColor = PlayerColor.ORANGE
+        )
+
+        assertThrows <java.lang.IllegalStateException> {
+            rootServiceHost.networkService.startNewHostedGame(
+                listOf(player3, player2, player1, host),
+                isFirstGame = true,
+                randomOrder = false
+            )
+        }
+    }
+
+    /**
+     * Test if receivedTurn throws the correct exceptions
+     */
+    @Test
+    fun testFailReceivedTurn() {
+        initConnections()
+        setGame()
+
+        val testTurnMessage = TurnMessage(
+            tileId = 69,
+            x = 0,
+            y = 0,
+            refillTrack = false
+        )
+
+        // Player in State MY_TURN should not receive messages
+        assertThrows <IllegalStateException> {
+            rootServiceGuest3.networkService.receiveTurn(testTurnMessage)
+        }
+
+        rootServiceGuest3.currentGame = null
+        // Player with game = null should not receive messages
+        assertThrows <IllegalStateException> {
+            rootServiceGuest3.networkService.receiveTurn(testTurnMessage)
+        }
+
+        // wait for states (gives players enough time to update their game)
+        rootServiceGuest.waitForState(ConnectionState.OPPONENT)
+        // A TurnMessage with a wrong Tile ID should throw an exception
+        assertThrows <IllegalArgumentException> {
+            rootServiceGuest.networkService.receiveTurn(testTurnMessage)
+        }
+
+    }
+
+    /**
+     * Test if onCreateGameResponse throws correct exceptions
+     */
+    @Test
+    fun onCreateGameResponseFail() {
+        initConnections()
+
+        setGame()
+
+        val dummyResponse = CreateGameResponse(
+            status = CreateGameResponseStatus.SESSION_WITH_ID_ALREADY_EXISTS,
+            sessionID = "dummy-session-id"
+        )
+
+        assertThrows <IllegalStateException> {
+            rootServiceHost.networkService.client?.onCreateGameResponse(dummyResponse)
+        }
+
+        rootServiceHost.networkService.disconnect()
+
+        rootServiceHost.networkService.hostGame(NETWORK_SECRET, "Test Host", "uniqueSessionID2")
+
+        assertThrows <IllegalStateException> {
+            rootServiceHost.networkService.client?.onCreateGameResponse(dummyResponse)
+        }
+    }
+
+    /**
+     * Test if onJoinGameResponse throws correct exceptions
+     */
+    @Test
+    fun onJoinGameResponseFail() {
+        initConnections()
+
+        setGame()
+
+        val dummyJoinGameResponse = JoinGameResponse(
+            status = JoinGameResponseStatus.INVALID_SESSION_ID,
+            sessionID = "dummy-session-id",
+            opponents = listOf("Player1", "Player2"),
+            message = "Welcome to the game!"
+        )
+
+        assertThrows <IllegalStateException> {
+            rootServiceHost.networkService.client?.onJoinGameResponse(dummyJoinGameResponse)
+        }
+
+        rootServiceHost.networkService.disconnect()
+        rootServiceGuest.networkService.disconnect()
+
+        rootServiceHost.networkService.hostGame(NETWORK_SECRET, "Test Host", "uniqueSessionID2")
+        rootServiceGuest.networkService.joinGame(NETWORK_SECRET, "Test Guest", "uniqueSessionID2")
+
+        assertThrows <IllegalStateException> {
+            rootServiceGuest.networkService.client?.onJoinGameResponse(dummyJoinGameResponse)
+        }
+    }
+
+    /**
+     * Test if onPlayerLeftResponse works
+     */
+    @Test
+    fun onPlayerLeftFail() {
+        rootServiceHost = RootService()
+        rootServiceHost.networkService.disconnect()
+
+        rootServiceHost.networkService.hostGame(NETWORK_SECRET, "Test Host", "uniqueSessionID2")
+
+        val dummyPlayerLeftNotification = PlayerLeftNotification(
+            message = "Player has left the game.",
+            sender = "Test Host"
+        )
+
+        assertThrows <IllegalStateException> {
+            rootServiceHost.networkService.client?.onPlayerLeft(dummyPlayerLeftNotification)
+        }
+    }
+
+
+    /**
+     * Test if onActionGameResponse throws correct exception if failed
+     */
+    @Test
+    fun onActionGameResponseFail() {
+        initConnections()
+
+        val dummyGameActionResponse = GameActionResponse(
+            status = GameActionResponseStatus.NO_ASSOCIATED_GAME,
+            errorMessages = Errors(emptyMap()) // keine Fehler
+        )
+
+        assertThrows <IllegalStateException> {
+            rootServiceHost.networkService.client?.onGameActionResponse(dummyGameActionResponse)
+        }
+
+        setGame()
+
+        assertThrows <IllegalStateException> {
+            rootServiceHost.networkService.client?.onGameActionResponse(dummyGameActionResponse)
+        }
     }
 
     private fun RootService.waitForState(state: ConnectionState, timeout: Int = 10000) {
