@@ -15,6 +15,8 @@ import tools.aqua.bgw.util.Coordinate
 import java.io.File
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
+import entity.GameLog
 import entity.GameLogEntry
 import java.lang.Thread.sleep
 
@@ -72,10 +74,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // Creating player objects with given names and colors. Height and playerType will be updated later.
         val playerList: MutableList<Player> = mutableListOf()
         for (i in playerNames.indices) {
-            val player = Player(
-                name = playerNames[i], playerColor = playerColors[i],
-                height = 0, playerType = PlayerType.LOCAL
-            )
+            val player = Player(name = playerNames[i], playerColor = playerColors[i],
+                height = 0, playerType = PlayerType.LOCAL)
             playerList.add(player)
         }
 
@@ -140,7 +140,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         // determine the starting order and update the height variables
-        if (orderIsRandom) { game.players.shuffle() }
+        if (orderIsRandom) game.players.shuffle()
         // highest height is the starting player
         for (i in game.players.indices) {
             game.players[i].height = game.players.size - 1 - i
@@ -149,7 +149,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         log()
         onAllRefreshables { refreshAfterGameStart() }
 
-        if (!game.networkGame) { rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType) }
+        if (!game.networkGame) rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
     }
 
     /**
@@ -195,7 +195,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     }
 
     /**
-     * Logs the current state of the game into [entity.GameLog.saveFile].
+     * Logs the current state of the game into [GameLog.saveFile].
      */
     fun log() {
         val game = rootService.currentGame
@@ -208,85 +208,18 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 currentState = game.currentState,
                 currentPlayer = game.currentPlayer,
                 undoneTurn = game.undoneTurn,
-                players = game.players,
                 moonWheel = game.moonWheel,
                 drawPile = game.drawPile
             )
+            entry.playersSetter(game.players)
 
             val gson: Gson = GsonBuilder().setPrettyPrinting().create()
             val json = gson.toJson(entry)
-
-            file.appendText(json + ", \n")
-            game.undoneTurn = false
-        }
-    }
-    fun logOld() {
-        val game = rootService.currentGame
-        checkNotNull(game) { "There is no game currently running" }
-
-        if (!game.networkGame) {
-            val file = game.gameLog.saveFile
-
-            val json = """
-            "savedState": "${game.savedState}",    
-            {
-               "currentState": "${game.currentState}",
-               "currentPlayer": "${game.currentPlayer}", 
-               "undoneTurn": "${game.undoneTurn}",
-               "players": {
-                    ${playersToString(game.players)}
-               },
-               "moonWheel": {
-                    "meeplePosition": "${game.moonWheel.meeplePosition}",
-                    "slots": "${moonWheelSlotsToString(game.moonWheel)}",
-               },
-               "drawPile": {
-                   ${drawPileToString(game.drawPile)}
-               },
-            },
-                """.trimIndent()
-
+            file.appendText("startMarker ${game.currentState}\n")
             file.appendText(json + "\n")
+            file.appendText("endMarker ${game.currentState}\n")
             game.undoneTurn = false
         }
-    }
-
-    private fun playersToString(players: List<Player>): String {
-        var playersAsString = ""
-        for (i in players.indices) {
-            playersAsString += """
-                "Player $i": {
-                    "name": "${players[i].name}",
-                    "travelledDistance": "${players[i].travelledDistance}",
-                    "height": "${players[i].height}",
-                    "playerType": "${players[i].playerType}",
-                    "playerColor": "${players[i].playerColor}",
-                    "tokens": "${players[i].tokens}",
-                    "playerTileBoard": {
-                        ${playerTileBoardToString(players[i].playerTileBoard)}
-                    },
-                },
-            """.trimIndent()
-        }
-        return playersAsString
-    }
-
-    private fun playerTileBoardToString(tileBoard: Map<Coordinate, Tile>): String {
-        var tileBoardAsString = ""
-        tileBoard.keys.forEach { coordinate ->
-            tileBoardAsString += "$coordinate" + ": " + tileBoard.getValue(coordinate).toString() + "\n"
-        }
-        return tileBoardAsString
-    }
-
-    private fun moonWheelSlotsToString(moonWheel: MoonWheel): String {
-        val slotsAsString = moonWheel.slots.toString()
-        return slotsAsString
-    }
-
-    private fun drawPileToString(drawPile: List<Tile>): String {
-        val drawPileAsString = drawPile.toString()
-        return drawPileAsString
     }
 
     /**
@@ -318,20 +251,97 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // TODO
     }
 
+    /**
+     * Loads all the game information out of the log at the given stateIndex.
+     * Throws an exception if the state does not exist
+     */
     fun loadState(stateIndex: Int) {
         val game = rootService.currentGame
         checkNotNull(game) { "There is no game currently running" }
 
         val file = game.gameLog.saveFile
         val fileString = file.readText()
+        val gson = Gson()
 
-        val index = fileString.lastIndexOf("\"currentState\": $stateIndex")
-        val targetState = stateIndex + 1
-        val indexEnd = fileString.lastIndexOf("\"currentState\": $targetState")
+        val index = fileString.lastIndexOf("startMarker $stateIndex")
+        val indexEnd = fileString.lastIndexOf("endMarker $stateIndex")
 
+        if (index == -1 || indexEnd == -1 || indexEnd <= index) {
+            throw IllegalStateException("Trying to load invalid game state")
+        }
 
-        //TODO Loading by using subString from index to indexEnd. Need to find exact offset so it works properly.
-        //TODO also watch out for the case if we're loading the last currentState and no targetState exists.
+        //offset: startMarker + empty space = 12 + the length of the currentState Int
+        val singleStateString = fileString.substring((index + 12 + stateIndex.toString().length), indexEnd)
+        val loadedJson = JsonParser.parseString(singleStateString)
+        val entry: GameLogEntry = gson.fromJson(loadedJson, GameLogEntry::class.java)
+
+        // Restore game state
+
+        // Create Player Objects
+        val players: MutableList<Player> = mutableListOf()
+        for (i in entry.playerNames.indices) {
+            players.add(Player(
+                name = entry.playerNames[i],
+                travelledDistance = entry.playerDistances[i],
+                height = entry.playerHeights[i],
+                playerType = entry.playerTypes[i],
+                playerColor = entry.playerColors[i],
+                tokens = entry.playerTokens[i],
+                playerTileBoard = parseTileBoardFromJson(entry.playerTileBoards[i])
+            ))
+        }
+
+        game.savedState = entry.savedState
+        game.currentState = entry.currentState
+        game.currentPlayer = entry.currentPlayer
+        game.undoneTurn = entry.undoneTurn
+        game.players = players
+        game.moonWheel = entry.moonWheel
+        game.drawPile = entry.drawPile.toMutableList()
+
+        printGameState(true)
+
+        onAllRefreshables {
+            refreshAfterGameStart()
+            refreshAfterSwitchTurn()
+        }
+    }
+
+    private fun parseTileBoardFromJson(tileBoard: Map<String, Tile>): MutableMap<Coordinate, Tile> {
+        val playerTileBoard: MutableMap<Coordinate, Tile> = mutableMapOf()
+        tileBoard.keys.forEach { string ->
+            val parts = string.split(",")
+            val x = parts[0].substringAfter("=").trim().toDouble().toInt()
+            val y = parts[1].substringAfter("=").trim().toDouble().toInt()
+            playerTileBoard.put(Coordinate(x, y), tileBoard.getValue(string))
+        }
+
+        return playerTileBoard
+    }
+
+    private fun printGameState(debug: Boolean) {
+        val game = rootService.currentGame
+        checkNotNull(game) { "There is no game currently running" }
+
+        if (debug) {
+            println("Spiel wurde geladen mit folgenden Werten:")
+            println("Current State: ${game.currentState}")
+            println("Current Player: ${game.currentPlayer}")
+            println("Undone Turn? : ${game.undoneTurn}")
+            println("Players: ")
+            game.players.forEach { player ->
+                println("Name: ${player.name}")
+                println("Travelled Distance: ${player.travelledDistance}")
+                println("Height: ${player.height}")
+                println("Player Type: ${player.playerType}")
+                println("Player Color: ${player.playerColor}")
+                println("Tokens: ${player.tokens}")
+                println("Player Tile Board: ${player.playerTileBoard}")
+            }
+            println("Meeple Position: ${game.moonWheel.meeplePosition}")
+            println("Moon Wheel Slots: ${game.moonWheel.slots}")
+            println("Draw Pile: ${game.drawPile}")
+        }
     }
 
     /**
@@ -476,6 +486,9 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         //remove last , string
         val file = game.gameLog.saveFile
         file.writeText(file.readText().trimEnd(',', '\n', ' '))
+
+        //LoadState only here for Debugging purposes TODO Remove before merge
+        //loadState(44)
 
         rootService.currentGame = null
 

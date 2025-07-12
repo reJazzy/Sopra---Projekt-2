@@ -21,4 +21,15 @@ class Player(
     val playerColor: PlayerColor,
     var tokens: Int = 21,
     val playerTileBoard: MutableMap<Coordinate, Tile> = mutableMapOf()
-)
+) {
+    /**
+     * function that transforms the playerTileBoard into a String, Tile map which is needed for purpose of the GameLog
+     */
+    fun getTileBoardAsString (playerTileBoard: MutableMap<Coordinate, Tile>): MutableMap<String, Tile> {
+        val stringMap = mutableMapOf<String, Tile>()
+        playerTileBoard.keys.forEach { coordinate ->
+            stringMap.put(coordinate.toString(), playerTileBoard.getValue(coordinate))
+        }
+        return stringMap
+    }
+}

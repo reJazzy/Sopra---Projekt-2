@@ -21,14 +21,14 @@ class NovaLunaGame(
     var currentState: Int,
     var trackRefilled: Boolean = false,
     var networkGame: Boolean = false,
-    val players: MutableList<Player> = mutableListOf(),
-    val moonWheel: MoonWheel,
-    val drawPile: MutableList<Tile> = mutableListOf(),
+    var players: MutableList<Player> = mutableListOf(),
+    var moonWheel: MoonWheel,
+    var drawPile: MutableList<Tile> = mutableListOf(),
     var lastPlacedTile: Pair<Tile, Coordinate>? = null
 ) {
     var simulationSpeed = 1000
     var tokenAmount: Int = 21
     var undoneTurn: Boolean = false
     val gameLog: GameLog = GameLog()
-    var savedState = 0
+    var savedState = -1
 }
