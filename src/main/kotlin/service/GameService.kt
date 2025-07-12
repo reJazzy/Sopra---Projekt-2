@@ -248,7 +248,23 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      *  @throws IllegalStateException if save file is empty
      */
     fun loadGame() {
-        // TODO
+        val file = File("src/main/resources/saves/savegame.json")
+        val fileString = file.readText()
+
+        val lastStart = fileString.lastIndexOf("startMarker")
+        val lastEnd = fileString.lastIndexOf("endMarker")
+
+        if (lastStart == -1 || lastEnd == -1) {
+            throw IllegalStateException("Could not find valid JSON block in the GameLog")
+        }
+
+        val lastBlock = fileString.substring(fileString.indexOf("{", lastStart), lastEnd)
+
+        val json = JsonParser.parseString(lastBlock).asJsonObject
+
+        val savedState = json["savedState"].asInt
+        if(savedState == -1) throw IllegalArgumentException("No save game found!")
+        else loadState(savedState)
     }
 
     /**
