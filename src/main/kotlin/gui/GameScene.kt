@@ -463,10 +463,32 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             displayNetworkState.isVisible = false }
 
         // Create tile objects once (-> bidirectional map with tile views)
-        val allTiles = buildSet { addAll(game.drawPile)
-            addAll(game.moonWheel.slots.filterNotNull()) }
+        val allTiles = buildSet {
+            addAll(game.drawPile)
+            addAll(game.moonWheel.slots.filterNotNull())
+            // For loaded games
+            game.players.forEach { player ->
+                addAll(player.playerTileBoard.values)
+            }
+        }
         for(tile in allTiles) { tileViews[tile] = TokenView(posX = 0.0, posY = 0.0, width = TILE_SIZE, height =
             TILE_SIZE, visual = ImageVisual(path = "tiles/%02d.png".format(tile.id)))
+        }
+
+        // Fill player tile board from loaded state
+        val playerBoard = currentPlayer.playerTileBoard
+        val gridSize = getGridSize(game.players.size)
+        for (x in -gridSize / 2 until gridSize / 2) {
+            for (y in -gridSize / 2 until gridSize / 2) {
+                val coord = Coordinate(x, y)
+                val tile = playerBoard[coord]
+                if (tile != null) {
+                    val gridX = x + gridSize / 2
+                    val gridY = y + gridSize / 2
+                    tileViews[tile].isDisabled = true
+                    playerTileGrid[gridX, gridY] =  tileViews[tile]
+                }
+            }
         }
 
         // Place 12 tiles around the moon wheel
@@ -641,8 +663,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             }
             this.playAnimation(delay)
         }
-
-
 
         selectedTile = null
 

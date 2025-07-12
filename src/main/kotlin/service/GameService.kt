@@ -330,10 +330,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         printGameState(true)
 
-        onAllRefreshables {
-            refreshAfterGameStart()
-            refreshAfterSwitchTurn()
-        }
+//        onAllRefreshables {
+//            refreshAfterGameStart()
+//            refreshAfterSwitchTurn()
+//        }
     }
 
     private fun parseTileBoardFromJson(tileBoard: Map<String, Tile>): MutableMap<Coordinate, Tile> {

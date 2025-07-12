@@ -10,7 +10,7 @@ import tools.aqua.bgw.components.uicomponents.Label
 import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.core.Alignment
-
+import gui.NovaLunaApplication.hideMenuScene
 
 /**
  * [MenuScene] that is displayed after selecting a local game in the main menu. It includes a button ("back") to
@@ -47,8 +47,11 @@ class LocalMenuScene1 (private val rootService: RootService) : MenuScene(width =
         width = 346, height = 114,
         visual = ImageVisual("localMenuScene1/loadButton.png")
     ).apply {
-        rootService.gameService.loadGame()
-        NovaLunaApplication.showGameScene(GameScene(rootService))
+        onMouseClicked = {
+            rootService.gameService.loadGame()
+            NovaLunaApplication.showGameScene(GameScene(rootService))
+            hideMenuScene(0)
+        }
     }
 
     // Button used to play a new game
