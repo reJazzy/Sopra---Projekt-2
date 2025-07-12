@@ -214,7 +214,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         onMouseClicked = {
             rootService.playerActionService.undo()
             showStatusMessage("Last Action Undone")
-            // TODO drop last from game log
         }
     }
 
@@ -227,7 +226,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         onMouseClicked = {
             rootService.playerActionService.redo()
             showStatusMessage("Last Action Redone")
-            // TODO update players tile map
         }
     }
 
@@ -589,11 +587,13 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     override fun refreshAfterRedo() {
-        // TODO
+        refreshAfterGameStart()
+        refreshAfterSwitchTurn()
     }
 
     override fun refreshAfterUndo() {
-        // TODO
+        refreshAfterGameStart()
+        refreshAfterSwitchTurn()
     }
 
     override fun refreshAfterSwitchTurn() {

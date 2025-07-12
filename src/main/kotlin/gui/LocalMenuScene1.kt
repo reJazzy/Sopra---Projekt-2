@@ -11,6 +11,7 @@ import tools.aqua.bgw.util.Font
 import tools.aqua.bgw.core.Color
 import tools.aqua.bgw.core.Alignment
 
+
 /**
  * [MenuScene] that is displayed after selecting a local game in the main menu. It includes a button ("back") to
  * return to the main menu and two buttons to start the game (by either playing the first game or loading a previous
@@ -46,9 +47,8 @@ class LocalMenuScene1 (private val rootService: RootService) : MenuScene(width =
         width = 346, height = 114,
         visual = ImageVisual("localMenuScene1/loadButton.png")
     ).apply {
-        onMouseClicked = {
-            // TODO load previous game and display game scene
-        }
+        rootService.gameService.loadGame()
+        NovaLunaApplication.showGameScene(GameScene(rootService))
     }
 
     // Button used to play a new game
