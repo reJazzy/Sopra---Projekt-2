@@ -70,6 +70,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         require(playerNames.size in 2..MAX_PLAYER_LIMIT) { "Amount of players need to be in between 2-4" }
         require((playerNames.size == playerColors.size)) { "Number of player names should be equal to colors" }
         require((playerNames.size == playerBotType.size)) { "Number of player names should be equal to bot types" }
+
         // Creating player objects with given names and colors. Height and playerType will be updated later.
         val playerList: MutableList<Player> = mutableListOf()
         for (i in playerNames.indices) {
@@ -227,6 +228,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             file.appendText("startMarker ${game.currentState}\n")
             file.appendText(json + "\n")
             file.appendText("endMarker ${game.currentState}\n")
+            game.undoneTurn = false
         }
     }
 
@@ -338,11 +340,11 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         game.moonWheel = entry.moonWheel
         game.drawPile = entry.drawPile.toMutableList()
 
-        //printGameState(true)
+        printGameState(true)
 
         onAllRefreshables {
             refreshAfterGameStart()
-            refreshAfterSwitchTurn()
+            //refreshAfterSwitchTurn()
         }
     }
 

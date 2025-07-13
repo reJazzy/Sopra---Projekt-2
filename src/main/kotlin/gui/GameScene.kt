@@ -18,10 +18,6 @@ import tools.aqua.bgw.core.Alignment
 import tools.aqua.bgw.core.BoardGameScene
 import tools.aqua.bgw.core.Color
 import entity.PlayerColor
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import service.ConnectionState
 import tools.aqua.bgw.animation.DelayAnimation
 import kotlin.collections.mapOf
@@ -35,7 +31,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import tools.aqua.bgw.visual.CompoundVisual
 import tools.aqua.bgw.visual.SingleLayerVisual
-import kotlin.coroutines.cancellation.CancellationException
 
 // Constant values used
 const val PLAYER_TILE_BOARD_SIZE_W = 981.0
@@ -206,15 +201,20 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     // Undo Button
+    // Undo Button
     private val undoButton = Button(
         posX = 1441, posY = 31,
         width = 45, height = 45,
         visual = ImageVisual("gameScene/undoButton.png")
     ).apply {
         onMouseClicked = {
-            rootService.playerActionService.undo()
-            showStatusMessage("Last Action Undone")
-            // TODO drop last from game log
+            try {
+                rootService.playerActionService.undo()
+                showStatusMessage("Last action undone")
+                refreshAfterUndo()
+            } catch (_: IllegalArgumentException){
+                showStatusMessage("Nothing to undo")
+            }
         }
     }
 
@@ -223,11 +223,20 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         posX = 1509, posY = 31,
         width = 45, height = 45,
         visual = ImageVisual("gameScene/redoButton.png")
-    ).apply {
-        onMouseClicked = {
-            rootService.playerActionService.redo()
-            showStatusMessage("Last Action Redone")
-            // TODO update players tile map
+    ).apply  {
+        onMouseClicked = { _ /* MouseEvent */ ->
+            val game = rootService.currentGame
+            if (game == null || !game.undoneTurn) {
+                showStatusMessage("Nothing to redo")
+            } else {
+                try {
+                    rootService.playerActionService.redo()
+                    showStatusMessage("Last action redone")
+                    refreshAfterRedo()
+                } catch (_: IllegalStateException) {
+                    showStatusMessage("Nothing to redo")
+                }
+            }
         }
     }
 
@@ -237,6 +246,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         width = 45, height = 45,
         visual = ImageVisual("gameScene/saveGameButton.png")
     ).apply {
+        isVisible = false
         onMouseClicked = {
             rootService.gameService.saveGame()
             showStatusMessage("Game Saved")
@@ -449,7 +459,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Reset all selections and clear collections
         clearPreviousUIState()
 
-        // Reinitialise player tile board
+        // Reinitialise player tile board (general set up!)
         removeComponents(playerTileBoard)
         playerTileBoard = initPlayerTileBoard(game.players.size)
         addComponents(playerTileBoard)
@@ -465,10 +475,32 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             displayNetworkState.isVisible = false }
 
         // Create tile objects once (-> bidirectional map with tile views)
-        val allTiles = buildSet { addAll(game.drawPile)
-            addAll(game.moonWheel.slots.filterNotNull()) }
+        val allTiles = buildSet {
+            addAll(game.drawPile)
+            addAll(game.moonWheel.slots.filterNotNull())
+            // For loaded games
+            game.players.forEach { player ->
+                addAll(player.playerTileBoard.values)
+            }
+        }
         for(tile in allTiles) { tileViews[tile] = TokenView(posX = 0.0, posY = 0.0, width = TILE_SIZE, height =
             TILE_SIZE, visual = ImageVisual(path = "tiles/%02d.png".format(tile.id)))
+        }
+
+        // Fill player tile board from loaded state
+        val playerBoard = currentPlayer.playerTileBoard
+        val gridSize = getGridSize(game.players.size)
+        for (x in -gridSize / 2 until gridSize / 2) {
+            for (y in -gridSize / 2 until gridSize / 2) {
+                val coord = Coordinate(x, y)
+                val tile = playerBoard[coord]
+                if (tile != null) {
+                    val gridX = x + gridSize / 2
+                    val gridY = y + gridSize / 2
+                    tileViews[tile].isDisabled = true
+                    playerTileGrid[gridX, gridY] =  tileViews[tile]
+                }
+            }
         }
 
         // Place 12 tiles around the moon wheel
@@ -498,16 +530,16 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Place meeple
         val meeplePos = game.moonWheel.meeplePosition
-        meepleView.posX = moonWheelSlots[0].xCoord - meepleView.width / 2
-        meepleView.posY = moonWheelSlots[0].yCoord - meepleView.height / 2
+        meepleView.posX = moonWheelSlots[meeplePos].xCoord - meepleView.width / 2
+        meepleView.posY = moonWheelSlots[meeplePos].yCoord - meepleView.height / 2
         addComponents(meepleView)
 
         // Place player tokens
-        val base = moonFaceSlots[meeplePos * 2]
         val tokenVis = game.players.mapIndexed { index, player ->
+            val base = moonFaceSlots[player.travelledDistance]
             TokenView(posX = base.xCoord - TOKEN_SIZE/2 + index * 3.0, posY = base.yCoord - TOKEN_SIZE/2 + index * 3.0,
                 width = TOKEN_SIZE, height = TOKEN_SIZE, visual = tokenVisuals[player.playerColor] ?: return
-            ).apply { isDisabled = true }.also { playerTokenSlots += meeplePos }
+            ).apply { isDisabled = true }.also { playerTokenSlots += player.travelledDistance }
         }
         tokenVis.asReversed().forEach { addComponents(it) }
         playerTokenViews += tokenVis
@@ -519,6 +551,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val hasBot = game.players.any { it.playerType != PlayerType.LOCAL }
         listOf(simulationSpeedSlowButton, simulationSpeedNormalButton, simulationSpeedFastButton)
             .forEach { it.isVisible = hasBot }
+
 
         // Other buttons (bottom left)
         refillButtonVisibility()
@@ -589,11 +622,16 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     override fun refreshAfterRedo() {
-        // TODO
+        val last = rootService.currentGame?.lastPlacedTile?.first
+        if (last != null) {
+            refreshAfterTilePlaced(last)
+        }
+        reorderPlayerTokens()
     }
 
     override fun refreshAfterUndo() {
-        // TODO
+        reorderPlayerTokens()
+
     }
 
     override fun refreshAfterSwitchTurn() {
@@ -610,8 +648,17 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         refillButtonVisibility()
         switchTurnButton.isVisible = false
 
+        // Only save games at the start of a turn
+        saveGameButton.isVisible = true
+
         // Refresh the current player's tile board
         refreshPlayerTileBoard(currentPlayer)
+
+        // Player token slots
+        playerTokenSlots.clear()
+        game.players.forEach { player ->
+            playerTokenSlots += player.travelledDistance
+        }
 
         // Update opponent buttons
         updateOpponentButtons(opponents)
@@ -642,8 +689,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             this.playAnimation(delay)
         }
 
-
-
         selectedTile = null
 
         // Disable elements for network games
@@ -664,11 +709,18 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Disable elements for network games
         updateInteractionState()
+
+
     }
 
     override fun refreshAfterTileChosen(chosenTile: Tile) {
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
+        saveGameButton.isVisible = false
+
+        // Initialise player token slots
+        playerTokenSlots.clear()
+        game.players.forEach { player -> playerTokenSlots += player.travelledDistance }
 
         // 1) Always move the meeple to wherever the service put it
         val meeplePos = game.moonWheel.meeplePosition
@@ -676,18 +728,12 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         meepleView.posY = moonWheelSlots[meeplePos].yCoord - meepleView.height / 2
         run {
             val activePlayerIndex = game.currentPlayer
-            val tileCost = chosenTile.cost
 
-            val tokenPosition = playerTokenSlots[activePlayerIndex]
-            val newTokenPosition = (tokenPosition + tileCost) % moonFaceSlots.size
-            playerTokenSlots[activePlayerIndex] = newTokenPosition
-
+            // Place player token
             val tokenView = playerTokenViews[activePlayerIndex]
-            val faceSlot = moonFaceSlots[newTokenPosition]
-
+            val faceSlot = moonFaceSlots[playerTokenSlots[activePlayerIndex] % moonFaceSlots.size]
             tokenView.posX = faceSlot.xCoord - tokenView.width / 2 + (activePlayerIndex * THREE_PLAYERS)
             tokenView.posY = faceSlot.yCoord - tokenView.height / 2 + (activePlayerIndex * THREE_PLAYERS)
-
             removeComponents(tokenView)
             addComponents(tokenView)
         }
@@ -695,6 +741,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // 2) For first tile: place directly
         if(currentPlayer.playerTileBoard.isEmpty()){
             rootService.playerActionService.placeTile(Coordinate(0,0), chosenTile)
+            saveGameButton.isVisible = false
         } else{
             // we’re in the “place a non-first tile” case
             selectedTile = chosenTile
@@ -747,11 +794,13 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // 5) Re-add the meeple **after** the tiles so it stays on top
         addComponents(meepleView)
 
-        // Refill button
+        // Refill and save game button
         refillButton.isVisible = false
 
         // Disable elements for network games
         updateInteractionState()
+
+
     }
 
     override fun refreshAfterTilePlaced(chosenTile: Tile) {
@@ -776,6 +825,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val isNetworkGame = rootService.networkService.client != null
         val isMyTurn = currentPlayer.name == rootService.networkService.client?.playerName
         switchTurnButton.isVisible = !isNetworkGame || isMyTurn
+
+        // Save game button -> at start of turns
+        saveGameButton.isVisible = false
     }
 
     override fun refreshAfterSelectionTrackFilled() {
@@ -818,6 +870,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Disable elements for network games
         updateInteractionState()
+
     }
 
     override fun refreshConnectionState(state: ConnectionState) {
@@ -984,6 +1037,17 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             btn.isDisabled = !allowInteraction || overlayActive
             lbl.isDisabled = !allowInteraction || overlayActive
         }
+    }
+
+    private fun reorderPlayerTokens() {
+        val game = rootService.currentGame ?: return
+        playerTokenViews.forEach { removeComponents(it) }
+        val viewWithDistance = game.players.mapIndexed { idx, player ->
+            playerTokenViews[idx] to player.travelledDistance
+        }
+        viewWithDistance
+            .sortedBy { it.second }
+            .forEach { (tv, _) -> addComponents(tv) }
     }
 
 }
