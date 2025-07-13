@@ -448,7 +448,7 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             game.currentState++
             //Load new state
             rootService.gameService.loadState(game.currentState)
-            game.undoneTurn = true
+            game.undoneTurn = game.currentState < game.savedState
             onAllRefreshables { refreshAfterRedo() }
         }
     }
