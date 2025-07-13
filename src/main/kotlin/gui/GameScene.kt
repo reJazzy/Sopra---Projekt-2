@@ -216,6 +216,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             try {
                 rootService.playerActionService.undo()
                 showStatusMessage("Last action undone")
+                refreshAfterUndo()
             } catch (_: IllegalArgumentException){
                 showStatusMessage("Nothing to undo")
             }
@@ -236,6 +237,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 try {
                     rootService.playerActionService.redo()
                     showStatusMessage("Last action redone")
+                    refreshAfterRedo()
                 } catch (_: IllegalStateException) {
                     showStatusMessage("Nothing to redo")
                 }
@@ -629,9 +631,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         if (last != null) {
             refreshAfterTilePlaced(last)
         }
+        reorderPlayerTokens()
     }
 
     override fun refreshAfterUndo() {
+        reorderPlayerTokens()
 
     }
 
@@ -1041,5 +1045,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         }
     }
 
+    private fun reorderPlayerTokens() {
+        val game = rootService.currentGame ?: return
+        playerTokenViews.forEach { removeComponents(it) }
+        val viewWithDistance = game.players.mapIndexed { idx, player ->
+            playerTokenViews[idx] to player.travelledDistance
+        }
+        viewWithDistance
+            .sortedBy { it.second }
+            .forEach { (tv, _) -> addComponents(tv) }
+    }
 
 }
