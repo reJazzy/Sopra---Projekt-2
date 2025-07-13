@@ -448,7 +448,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Reset all selections and clear collections
         clearPreviousUIState()
 
-        // Reinitialise player tile board
+        // Reinitialise player tile board (general set up!)
         removeComponents(playerTileBoard)
         playerTileBoard = initPlayerTileBoard(game.players.size)
         addComponents(playerTileBoard)
@@ -491,6 +491,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 }
             }
         }
+        game.players.forEach { player -> updatePlayerTileBoardGrid(player) }
 
         // Place 12 tiles around the moon wheel
         game.moonWheel.slots.forEachIndexed { index, tile -> tile?.let { actualTile ->
@@ -636,6 +637,12 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Refresh the current player's tile board
         refreshPlayerTileBoard(currentPlayer)
 
+        // Player token slots
+        playerTokenSlots.clear()
+        game.players.forEach { player ->
+            playerTokenSlots += player.travelledDistance
+        }
+
         // Update opponent buttons
         updateOpponentButtons(opponents)
 
@@ -691,6 +698,10 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
 
+        // Initialise player token slots
+        playerTokenSlots.clear()
+        game.players.forEach { player -> playerTokenSlots += player.travelledDistance }
+
         // 1) Always move the meeple to wherever the service put it
         val meeplePos = game.moonWheel.meeplePosition
         meepleView.posX = moonWheelSlots[meeplePos].xCoord - meepleView.width  / 2
@@ -699,16 +710,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             val activePlayerIndex = game.currentPlayer
             val tileCost = chosenTile.cost
 
-            val tokenPosition = playerTokenSlots[activePlayerIndex]
-            val newTokenPosition = (tokenPosition + tileCost) % moonFaceSlots.size
-            playerTokenSlots[activePlayerIndex] = newTokenPosition
-
+            // Place player token
             val tokenView = playerTokenViews[activePlayerIndex]
-            val faceSlot = moonFaceSlots[newTokenPosition]
-
+            val faceSlot = moonFaceSlots[playerTokenSlots[activePlayerIndex]]
             tokenView.posX = faceSlot.xCoord - tokenView.width / 2 + (activePlayerIndex * THREE_PLAYERS)
             tokenView.posY = faceSlot.yCoord - tokenView.height / 2 + (activePlayerIndex * THREE_PLAYERS)
-
             removeComponents(tokenView)
             addComponents(tokenView)
         }
