@@ -416,7 +416,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
             game.currentState--
             game.undoneTurn = true
-
             //Load new state
             rootService.gameService.loadState(game.currentState, calledByUndo = true)
         }
