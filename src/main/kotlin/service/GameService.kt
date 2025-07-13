@@ -340,11 +340,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         game.moonWheel = entry.moonWheel
         game.drawPile = entry.drawPile.toMutableList()
 
-        printGameState(true)
-
         onAllRefreshables {
             refreshAfterGameStart()
-            //refreshAfterSwitchTurn()
         }
     }
 
@@ -358,31 +355,6 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         return playerTileBoard
-    }
-
-    private fun printGameState(debug: Boolean) {
-        val game = rootService.currentGame
-        checkNotNull(game) { "There is no game currently running" }
-
-        if (debug) {
-            println("Spiel wurde geladen mit folgenden Werten:")
-            println("Current State: ${game.currentState}")
-            println("Current Player: ${game.currentPlayer}")
-            println("Undone Turn? : ${game.undoneTurn}")
-            println("Players: ")
-            game.players.forEach { player ->
-                println("Name: ${player.name}")
-                println("Travelled Distance: ${player.travelledDistance}")
-                println("Height: ${player.height}")
-                println("Player Type: ${player.playerType}")
-                println("Player Color: ${player.playerColor}")
-                println("Tokens: ${player.tokens}")
-                println("Player Tile Board: ${player.playerTileBoard}")
-            }
-            println("Meeple Position: ${game.moonWheel.meeplePosition}")
-            println("Moon Wheel Slots: ${game.moonWheel.slots}")
-            println("Draw Pile: ${game.drawPile}")
-        }
     }
 
     /**
@@ -527,9 +499,6 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         //remove last , string
         val file = game.gameLog.saveFile
         file.writeText(file.readText().trimEnd(',', '\n', ' '))
-
-        //LoadState only here for Debugging purposes TODO Remove before merge
-        //loadState(44)
 
         rootService.currentGame = null
 
