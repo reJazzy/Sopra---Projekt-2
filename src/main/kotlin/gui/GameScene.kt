@@ -216,7 +216,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             try {
                 rootService.playerActionService.undo()
                 showStatusMessage("Last action undone")
-            } catch (e: IllegalArgumentException){
+            } catch (_: IllegalArgumentException){
                 showStatusMessage("Nothing to undo")
             }
         }
@@ -236,7 +236,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 try {
                     rootService.playerActionService.redo()
                     showStatusMessage("Last action redone")
-                } catch (e: IllegalStateException) {
+                } catch (_: IllegalStateException) {
                     showStatusMessage("Nothing to redo")
                 }
             }

@@ -70,7 +70,6 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         require(playerNames.size in 2..MAX_PLAYER_LIMIT) { "Amount of players need to be in between 2-4" }
         require((playerNames.size == playerColors.size)) { "Number of player names should be equal to colors" }
         require((playerNames.size == playerBotType.size)) { "Number of player names should be equal to bot types" }
-
         // Creating player objects with given names and colors. Height and playerType will be updated later.
         val playerList: MutableList<Player> = mutableListOf()
         for (i in playerNames.indices) {
@@ -78,7 +77,6 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 height = 0, playerType = PlayerType.LOCAL)
             playerList.add(player)
         }
-
         val tilePile: MutableList<Tile> = mutableListOf()
 
         val inputStream = javaClass.getResourceAsStream("/nl_tiles.csv")
@@ -110,14 +108,11 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         moonWheelTiles.add(null)
         // Only adds tiles to the moonWheel if it's a local game. In a network game the drawPile needs to be
         // synced up first.
-        if (!isNetwork) {
-            repeat(times = 11) { moonWheelTiles.add(tilePile.removeLast()) }
-        } else {
-            repeat(times = 11) { moonWheelTiles.add(null) }
-        }
+        if (!isNetwork) { repeat(times = 11) { moonWheelTiles.add(tilePile.removeLast()) }
+        } else { repeat(times = 11) { moonWheelTiles.add(null) } }
 
         val moonWheel = MoonWheel(moonWheelTiles)
-
+        File(System.getProperty("user.home"), ".nova-luna").mkdirs()
         // Initializing the game.
         val game = NovaLunaGame(
             players = playerList, currentPlayer = 0,
@@ -231,7 +226,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             file.appendText("startMarker ${game.currentState}\n")
             file.appendText(json + "\n")
             file.appendText("endMarker ${game.currentState}\n")
-            game.undoneTurn = false
+            // game.undoneTurn = false
         }
     }
 
@@ -261,7 +256,9 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      *  @throws IllegalStateException if save file is empty
      */
     fun loadGame() {
-        val file = File("src/main/resources/saves/savegame.json")
+        val saveDir = File(System.getProperty("user.home"), ".nova-luna")
+        saveDir.mkdirs()
+        val file = File(saveDir, "savegame.json")
         val fileString = file.readText()
 
         val lastStart = fileString.lastIndexOf("startMarker")
@@ -297,7 +294,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * Loads all the game information out of the log at the given stateIndex.
      * Throws an exception if the state does not exist
      */
-    fun loadState(stateIndex: Int) {
+    fun loadState(stateIndex: Int, calledByUndo: Boolean = false) {
         val game = rootService.currentGame
         checkNotNull(game) { "There is no game currently running" }
 
@@ -336,12 +333,16 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         game.savedState = entry.savedState
         game.currentState = entry.currentState
         game.currentPlayer = entry.currentPlayer
-        game.undoneTurn = entry.undoneTurn
+        if (calledByUndo){
+            game.undoneTurn = true
+        }else{
+            game.undoneTurn = entry.undoneTurn
+        }
         game.players = players
         game.moonWheel = entry.moonWheel
         game.drawPile = entry.drawPile.toMutableList()
 
-        printGameState(true)
+        //printGameState(true)
 
         onAllRefreshables {
             refreshAfterGameStart()
@@ -537,3 +538,4 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         onAllRefreshables { refreshAfterGameEnd(placement) }
     }
 }
+

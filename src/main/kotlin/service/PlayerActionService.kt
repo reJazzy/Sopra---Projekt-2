@@ -219,13 +219,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
 
         if (!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
 
-        if (!game.networkGame) {
-            // bump the state counter and write a log entry
-            game.currentState++
-            game.undoneTurn = false
-            rootService.gameService.log()
-        }
-
     }
 
     private fun hasOrthogonalNeighbor(targetCoordinate: Coordinate, board: Map<Coordinate, Tile>): Boolean {
@@ -419,15 +412,16 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         checkNotNull(game) {"No game is currently running"}
         require(game.currentState > 0) {"There is no turn to undo"}
 
+        println("Von undo 1:" + game.networkGame)
         if (!game.networkGame) {
 
             game.currentState--
-            //Load new state
-            rootService.gameService.loadState(game.currentState)
             game.undoneTurn = true
-
-            onAllRefreshables { refreshAfterUndo() }
+            println("Von undo 2:" + game.undoneTurn)
+            //Load new state
+            rootService.gameService.loadState(game.currentState,true)
         }
+        println("Von undo 3:" + game.undoneTurn)
     }
 
     /**
@@ -448,8 +442,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             game.currentState++
             //Load new state
             rootService.gameService.loadState(game.currentState)
-            game.undoneTurn = game.currentState < game.savedState
-            onAllRefreshables { refreshAfterRedo() }
         }
     }
 
@@ -478,3 +470,5 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         return currentGame.players[currentGame.currentPlayer].playerTileBoard
     }
 }
+
+
