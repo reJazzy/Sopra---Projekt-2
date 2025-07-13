@@ -231,7 +231,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             file.appendText("startMarker ${game.currentState}\n")
             file.appendText(json + "\n")
             file.appendText("endMarker ${game.currentState}\n")
-            game.undoneTurn = false
+            // game.undoneTurn = false
         }
     }
 
@@ -297,7 +297,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * Loads all the game information out of the log at the given stateIndex.
      * Throws an exception if the state does not exist
      */
-    fun loadState(stateIndex: Int) {
+    fun loadState(stateIndex: Int, calledByUndo: Boolean = false) {
         val game = rootService.currentGame
         checkNotNull(game) { "There is no game currently running" }
 
@@ -336,12 +336,16 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         game.savedState = entry.savedState
         game.currentState = entry.currentState
         game.currentPlayer = entry.currentPlayer
-        game.undoneTurn = entry.undoneTurn
+        if (calledByUndo){
+            game.undoneTurn = true
+        }else{
+            game.undoneTurn = entry.undoneTurn
+        }
         game.players = players
         game.moonWheel = entry.moonWheel
         game.drawPile = entry.drawPile.toMutableList()
 
-        printGameState(true)
+        //printGameState(true)
 
         onAllRefreshables {
             refreshAfterGameStart()

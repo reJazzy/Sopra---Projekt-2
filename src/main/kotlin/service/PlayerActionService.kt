@@ -412,13 +412,16 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         checkNotNull(game) {"No game is currently running"}
         require(game.currentState > 0) {"There is no turn to undo"}
 
+        println("Von undo 1:" + game.networkGame)
         if (!game.networkGame) {
 
             game.currentState--
             game.undoneTurn = true
+            println("Von undo 2:" + game.undoneTurn)
             //Load new state
-            rootService.gameService.loadState(game.currentState)
+            rootService.gameService.loadState(game.currentState,true)
         }
+        println("Von undo 3:" + game.undoneTurn)
     }
 
     /**
