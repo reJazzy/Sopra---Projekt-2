@@ -212,6 +212,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 val indexEnd = text.indexOf("startMarker ${game.currentState+1}")
                 val cutText = text.substring(0,indexEnd)
 
+                game.undoneTurn = false
                 file.writeText(cutText)
             }
 
