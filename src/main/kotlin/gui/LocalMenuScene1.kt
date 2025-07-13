@@ -49,8 +49,8 @@ class LocalMenuScene1 (private val rootService: RootService) : MenuScene(width =
     ).apply {
         onMouseClicked = {
             rootService.gameService.loadGame()
-            NovaLunaApplication.showGameScene(GameScene(rootService))
-            hideMenuScene(0)
+            //NovaLunaApplication.showGameScene(GameScene(rootService))
+            //hideMenuScene(0)
         }
     }
 
