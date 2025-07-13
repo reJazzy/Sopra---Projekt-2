@@ -654,6 +654,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         refillButtonVisibility()
         switchTurnButton.isVisible = false
 
+        // Only save games at the start of a turn
+        saveGameButton.isVisible = true
+
         // Refresh the current player's tile board
         refreshPlayerTileBoard(currentPlayer)
 
@@ -734,7 +737,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
             // Place player token
             val tokenView = playerTokenViews[activePlayerIndex]
-            val faceSlot = moonFaceSlots[playerTokenSlots[activePlayerIndex]]
+            val faceSlot = moonFaceSlots[playerTokenSlots[activePlayerIndex] % moonFaceSlots.size]
             tokenView.posX = faceSlot.xCoord - tokenView.width / 2 + (activePlayerIndex * THREE_PLAYERS)
             tokenView.posY = faceSlot.yCoord - tokenView.height / 2 + (activePlayerIndex * THREE_PLAYERS)
             removeComponents(tokenView)
@@ -744,7 +747,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // 2) For first tile: place directly
         if(currentPlayer.playerTileBoard.isEmpty()){
             rootService.playerActionService.placeTile(Coordinate(0,0), chosenTile)
-            saveGameButton.isVisible = true
+            saveGameButton.isVisible = false
         } else{
             // we’re in the “place a non-first tile” case
             selectedTile = chosenTile
@@ -829,10 +832,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val isMyTurn = currentPlayer.name == rootService.networkService.client?.playerName
         switchTurnButton.isVisible = !isNetworkGame || isMyTurn
 
-        // Save game button (local games)
-        saveGameButton.isVisible = !isNetworkGame
-
-
+        // Save game button -> at start of turns
+        saveGameButton.isVisible = false
     }
 
     override fun refreshAfterSelectionTrackFilled() {
