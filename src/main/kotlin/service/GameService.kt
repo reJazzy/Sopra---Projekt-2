@@ -205,11 +205,12 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 val file = game.gameLog.saveFile
                 val text = file.readText()
 
-                val indexEnd = text.indexOf("endMarker ${game.currentState}")
-                val cutText = text.substring(0,indexEnd + 10 + game.currentState.toString().length)
+                val indexEnd = text.indexOf("startMarker ${game.currentState}")
+                val cutText = text.substring(0, indexEnd)
 
                 game.undoneTurn = false
                 file.writeText(cutText)
+                file.appendText("")
             }
 
             val entry = GameLogEntry(
