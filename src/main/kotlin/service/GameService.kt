@@ -204,8 +204,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 val file = game.gameLog.saveFile
                 val text = file.readText()
 
-                val indexEnd = text.indexOf("startMarker ${game.currentState+1}")
-                val cutText = text.substring(0,indexEnd)
+                val indexEnd = text.indexOf("endMarker ${game.currentState}")
+                val cutText = text.substring(0,indexEnd + 10 + game.currentState.toString().length)
 
                 game.undoneTurn = false
                 file.writeText(cutText)
@@ -293,7 +293,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * Loads all the game information out of the log at the given stateIndex.
      * Throws an exception if the state does not exist
      */
-    fun loadState(stateIndex: Int, calledByUndo: Boolean = false) {
+    fun loadState(stateIndex: Int, calledByUndo: Boolean = false, calledByRedo: Boolean = false) {
         val game = rootService.currentGame
         checkNotNull(game) { "There is no game currently running" }
 
@@ -329,7 +329,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             ))
         }
 
-        if (!calledByUndo) { game.savedState = entry.savedState }
+        if (!calledByUndo && !calledByRedo) { game.savedState = entry.savedState }
         game.currentState = entry.currentState
         game.currentPlayer = entry.currentPlayer
         if (!calledByUndo) { game.undoneTurn = entry.undoneTurn }
