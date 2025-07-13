@@ -10,8 +10,14 @@ import entity.NovaLunaGame
 import entity.MoonWheel
 import gui.MAX_PLAYER_LIMIT
 import gui.THREE_PLAYERS
+import tools.aqua.bgw.util.Coordinate
 
 import java.io.File
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
+import entity.GameLog
+import entity.GameLogEntry
 import java.lang.Thread.sleep
 
 /**
@@ -68,13 +74,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         // Creating player objects with given names and colors. Height and playerType will be updated later.
         val playerList: MutableList<Player> = mutableListOf()
         for (i in playerNames.indices) {
-            val player = Player(
-                name = playerNames[i], playerColor = playerColors[i],
-                height = 0, playerType = PlayerType.LOCAL
-            )
+            val player = Player(name = playerNames[i], playerColor = playerColors[i],
+                height = 0, playerType = PlayerType.LOCAL)
             playerList.add(player)
         }
-
         val tilePile: MutableList<Tile> = mutableListOf()
 
         val inputStream = javaClass.getResourceAsStream("/nl_tiles.csv")
@@ -106,20 +109,19 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         moonWheelTiles.add(null)
         // Only adds tiles to the moonWheel if it's a local game. In a network game the drawPile needs to be
         // synced up first.
-        if (!isNetwork) {
-            repeat(times = 11) { moonWheelTiles.add(tilePile.removeLast()) }
-        } else {
-            repeat(times = 11) { moonWheelTiles.add(null) }
-        }
+        if (!isNetwork) { repeat(times = 11) { moonWheelTiles.add(tilePile.removeLast()) }
+        } else { repeat(times = 11) { moonWheelTiles.add(null) } }
 
         val moonWheel = MoonWheel(moonWheelTiles)
-
+        File(System.getProperty("user.home"), ".nova-luna").mkdirs()
         // Initializing the game.
         val game = NovaLunaGame(
             players = playerList, currentPlayer = 0,
             currentState = 0, moonWheel = moonWheel, networkGame = isNetwork
         )
         rootService.currentGame = game
+        // clear gameLog at the beginning
+        game.gameLog.saveFile.writeText("")
 
         tilePile.forEach { tile -> game.drawPile.add(tile) }
 
@@ -134,16 +136,16 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
         }
 
         // determine the starting order and update the height variables
-        if (orderIsRandom) { game.players.shuffle() }
+        if (orderIsRandom) game.players.shuffle()
         // highest height is the starting player
         for (i in game.players.indices) {
             game.players[i].height = game.players.size - 1 - i
         }
 
-        // TODO adding starting metadata to gameLog
+        log()
         onAllRefreshables { refreshAfterGameStart() }
 
-        if (!game.networkGame) { rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType) }
+        if (!game.networkGame) rootService.botService.doBotTurn(game.players[game.currentPlayer].playerType)
     }
 
     /**
@@ -189,6 +191,48 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
     }
 
     /**
+     * Logs the current state of the game into [GameLog.saveFile].
+     */
+    fun log() {
+        val game = rootService.currentGame
+        checkNotNull(game) { "There is no game currently running" }
+
+        if (!game.networkGame) {
+            val file = game.gameLog.saveFile
+
+            if (game.undoneTurn){
+
+                val file = game.gameLog.saveFile
+                val text = file.readText()
+
+                val indexEnd = text.indexOf("startMarker ${game.currentState}")
+                val cutText = text.substring(0, indexEnd)
+
+                game.undoneTurn = false
+                file.writeText(cutText)
+                file.appendText("")
+            }
+
+            val entry = GameLogEntry(
+                savedState = game.savedState,
+                currentState = game.currentState,
+                currentPlayer = game.currentPlayer,
+                undoneTurn = game.undoneTurn,
+                moonWheel = game.moonWheel,
+                drawPile = game.drawPile
+            )
+            entry.playersSetter(game.players)
+
+            val gson: Gson = GsonBuilder().setPrettyPrinting().create()
+            val json = gson.toJson(entry)
+            file.appendText("startMarker ${game.currentState}\n")
+            file.appendText(json + "\n")
+            file.appendText("endMarker ${game.currentState}\n")
+            game.undoneTurn = false
+        }
+    }
+
+    /**
      * Allows the [Player] to save the current state of a game to continue it later.
      * Therefore, the [NovaLunaGame.gameLog] and [NovaLunaGame.currentState] are saved to a save file.
      * Deactivated in network mode.
@@ -196,7 +240,13 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      *  @throws IllegalStateException if [NovaLunaGame] is null
      */
     fun saveGame() {
-        // TODO
+        val game = rootService.currentGame
+        checkNotNull(game) { "There is no game currently running" }
+
+        if (!game.networkGame) {
+            game.savedState = game.currentState
+            log()
+        }
     }
 
     /**
@@ -208,7 +258,103 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      *  @throws IllegalStateException if save file is empty
      */
     fun loadGame() {
-        // TODO
+        val saveDir = File(System.getProperty("user.home"), ".nova-luna")
+        saveDir.mkdirs()
+        val file = File(saveDir, "savegame.json")
+        val fileString = file.readText()
+
+        val lastStart = fileString.lastIndexOf("startMarker")
+        val lastEnd = fileString.lastIndexOf("endMarker")
+
+        if (lastStart == -1 || lastEnd == -1) {
+            throw IllegalStateException("Could not find valid JSON block in the GameLog")
+        }
+
+        val lastBlock = fileString.substring(fileString.indexOf("{", lastStart), lastEnd)
+
+        val json = JsonParser.parseString(lastBlock).asJsonObject
+
+        val savedState = json["savedState"].asInt
+        if(savedState == -1) throw IllegalArgumentException("No save game found!")
+        else {
+            rootService.currentGame = NovaLunaGame(
+                currentPlayer = 0,
+                currentState = 0,
+                trackRefilled = false,
+                networkGame = false,
+                players = mutableListOf(),
+                moonWheel = MoonWheel(mutableListOf()),
+                drawPile = mutableListOf(),
+                lastPlacedTile = null
+            )
+            // overwrites all the game attributes with the saved state
+            loadState(savedState)
+        }
+    }
+
+    /**
+     * Loads all the game information out of the log at the given stateIndex.
+     * Throws an exception if the state does not exist
+     */
+    fun loadState(stateIndex: Int, calledByUndo: Boolean = false, calledByRedo: Boolean = false) {
+        val game = rootService.currentGame
+        checkNotNull(game) { "There is no game currently running" }
+
+        val file = game.gameLog.saveFile
+        val fileString = file.readText()
+        val gson = Gson()
+
+        val index = fileString.lastIndexOf("startMarker $stateIndex")
+        val indexEnd = fileString.lastIndexOf("endMarker $stateIndex")
+
+        if (index == -1 || indexEnd == -1 || indexEnd <= index) {
+            throw IllegalStateException("Trying to load invalid game state")
+        }
+
+        //offset: startMarker + empty space = 12 + the length of the currentState Int
+        val singleStateString = fileString.substring((index + 12 + stateIndex.toString().length), indexEnd)
+        val loadedJson = JsonParser.parseString(singleStateString)
+        val entry: GameLogEntry = gson.fromJson(loadedJson, GameLogEntry::class.java)
+
+        // Restore game state
+
+        // Create Player Objects
+        val players: MutableList<Player> = mutableListOf()
+        for (i in entry.playerNames.indices) {
+            players.add(Player(
+                name = entry.playerNames[i],
+                travelledDistance = entry.playerDistances[i],
+                height = entry.playerHeights[i],
+                playerType = entry.playerTypes[i],
+                playerColor = entry.playerColors[i],
+                tokens = entry.playerTokens[i],
+                playerTileBoard = parseTileBoardFromJson(entry.playerTileBoards[i])
+            ))
+        }
+
+        if (!calledByUndo && !calledByRedo) { game.savedState = entry.savedState }
+        game.currentState = entry.currentState
+        game.currentPlayer = entry.currentPlayer
+        if (!calledByUndo) { game.undoneTurn = entry.undoneTurn }
+        game.players = players
+        game.moonWheel = entry.moonWheel
+        game.drawPile = entry.drawPile.toMutableList()
+
+        onAllRefreshables {
+            refreshAfterGameStart()
+        }
+    }
+
+    private fun parseTileBoardFromJson(tileBoard: Map<String, Tile>): MutableMap<Coordinate, Tile> {
+        val playerTileBoard: MutableMap<Coordinate, Tile> = mutableMapOf()
+        tileBoard.keys.forEach { string ->
+            val parts = string.split(",")
+            val x = parts[0].substringAfter("=").trim().toDouble().toInt()
+            val y = parts[1].substringAfter("=").trim().toDouble().toInt()
+            playerTileBoard.put(Coordinate(x, y), tileBoard.getValue(string))
+        }
+
+        return playerTileBoard
     }
 
     /**
@@ -220,7 +366,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
      * Postcondition:
      * - if the [MoonWheel.slots] is empty -> fill the track
      * - if a endGame condition is triggered, [endGame] will be called
-     *  1. if the [NovaLunaGame.drawPile] and [entity.MoonWheel.slots] are empty => endGame
+     *  1. if the [NovaLunaGame.drawPile] and [MoonWheel.slots] are empty => endGame
      *  2. if a player has no [Player.tokens] left => endGame
      * - if no endGame condition is fulfilled =>
      *  set the [NovaLunaGame.currentPlayer] to the player with the lowest [Player.travelledDistance]
@@ -284,6 +430,8 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             // set trackRefilled to false again
             game.trackRefilled = false
         }
+        game.currentState++
+        log()
 
         sleep(10)
         onAllRefreshables { refreshAfterSwitchTurn() }
@@ -348,6 +496,9 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
                 .thenBy { it.travelledDistance }
                 .thenByDescending { it.height }
         )
+        //remove last , string
+        val file = game.gameLog.saveFile
+        file.writeText(file.readText().trimEnd(',', '\n', ' '))
 
         rootService.currentGame = null
 

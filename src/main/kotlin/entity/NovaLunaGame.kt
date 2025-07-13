@@ -19,14 +19,16 @@ import tools.aqua.bgw.util.Coordinate
 class NovaLunaGame(
     var currentPlayer: Int,
     var currentState: Int,
-    var trackRefilled : Boolean = false,
-    var networkGame : Boolean = false,
-    val players: MutableList<Player> = mutableListOf(),
-    val moonWheel: MoonWheel,
-    val drawPile: MutableList<Tile> = mutableListOf(),
-    val gameLog: GameLog = GameLog(),
-    var lastPlacedTile : Pair<Tile, Coordinate>? = null
+    var trackRefilled: Boolean = false,
+    var networkGame: Boolean = false,
+    var players: MutableList<Player> = mutableListOf(),
+    var moonWheel: MoonWheel,
+    var drawPile: MutableList<Tile> = mutableListOf(),
+    var lastPlacedTile: Pair<Tile, Coordinate>? = null
 ) {
     var simulationSpeed = 1000
-    var tokenAmount : Int = 21
+    var tokenAmount: Int = 21
+    var undoneTurn: Boolean = false
+    val gameLog: GameLog = GameLog()
+    var savedState = -1
 }

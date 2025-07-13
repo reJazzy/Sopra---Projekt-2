@@ -70,8 +70,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             i = (i + 1) % MOON_WHEEL_SLOTS
         }
 
-        // TODO Game Log
-
         onAllRefreshables {
             refreshAfterSelectionTrackFilled()
         }
@@ -117,7 +115,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
             //Update players height
             updatePlayerHeight(currentPlayer)
 
-            //TODO update GameLog
             onAllRefreshables { refreshAfterTileChosen(chosenTile) }
         }
         //Chosen tile is not valid
@@ -219,9 +216,6 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
         }
 
         game.lastPlacedTile = Pair(selectedTile, selectedPlace)
-
-        //TODO
-        // game log
 
         if (!isSimulation) onAllRefreshables { refreshAfterTilePlaced(selectedTile) }
 
@@ -414,7 +408,17 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      *  @throws IllegalStateException if [NovaLunaGame] is null
      */
     fun undo() {
-        // TODO
+        val game = rootService.currentGame
+        checkNotNull(game) {"No game is currently running"}
+        require(game.currentState > 0) {"There is no turn to undo"}
+
+        if (!game.networkGame) {
+
+            game.currentState--
+            game.undoneTurn = true
+            //Load new state
+            rootService.gameService.loadState(game.currentState, calledByUndo = true)
+        }
     }
 
     /**
@@ -426,8 +430,16 @@ class PlayerActionService(private val rootService: RootService) : AbstractRefres
      * @throws IllegalStateException if there is no action to redo
      * @throws IllegalStateException if [NovaLunaGame] is null
      */
-    fun redo() {
-        // TODO
+    fun redo() {   val game = rootService.currentGame
+        checkNotNull(game) {"No game is currently running"}
+        require(game.undoneTurn) {"There is no undone turn to redo"}
+
+        if (!game.networkGame) {
+
+            game.currentState++
+            //Load new state
+            rootService.gameService.loadState(game.currentState, calledByRedo = true)
+        }
     }
 
     private fun isInNextThreeTiles(slots: MutableList<Tile?>, meeplePosition: Int, chosenSlot: Int): Boolean {
