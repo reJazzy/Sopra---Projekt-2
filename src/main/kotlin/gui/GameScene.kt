@@ -558,6 +558,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         listOf(simulationSpeedSlowButton, simulationSpeedNormalButton, simulationSpeedFastButton)
             .forEach { it.isVisible = hasBot }
 
+
         // Other buttons (bottom left)
         refillButtonVisibility()
         switchTurnButton.isVisible = false
@@ -712,7 +713,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // Disable elements for network games
         updateInteractionState()
 
-        //Disable/enable undo and redo
 
     }
 
@@ -731,7 +731,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         meepleView.posY = moonWheelSlots[meeplePos].yCoord - meepleView.height / 2
         run {
             val activePlayerIndex = game.currentPlayer
-            val tileCost = chosenTile.cost
 
             // Place player token
             val tokenView = playerTokenViews[activePlayerIndex]
