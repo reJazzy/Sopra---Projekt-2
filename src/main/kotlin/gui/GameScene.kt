@@ -206,14 +206,19 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     // Undo Button
+    // Undo Button
     private val undoButton = Button(
         posX = 1441, posY = 31,
         width = 45, height = 45,
         visual = ImageVisual("gameScene/undoButton.png")
     ).apply {
         onMouseClicked = {
-            rootService.playerActionService.undo()
-            showStatusMessage("Last Action Undone")
+            try {
+                rootService.playerActionService.undo()
+                showStatusMessage("Last action undone")
+            } catch (e: IllegalArgumentException){
+                showStatusMessage("Nothing to undo")
+            }
         }
     }
 
@@ -222,10 +227,19 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         posX = 1509, posY = 31,
         width = 45, height = 45,
         visual = ImageVisual("gameScene/redoButton.png")
-    ).apply {
-        onMouseClicked = {
-            rootService.playerActionService.redo()
-            showStatusMessage("Last Action Redone")
+    ).apply  {
+        onMouseClicked = { _ /* MouseEvent */ ->
+            val game = rootService.currentGame
+            if (game == null || !game.undoneTurn) {
+                showStatusMessage("Nothing to redo")
+            } else {
+                try {
+                    rootService.playerActionService.redo()
+                    showStatusMessage("Last action redone")
+                } catch (e: IllegalStateException) {
+                    showStatusMessage("Nothing to redo")
+                }
+            }
         }
     }
 
@@ -611,13 +625,14 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
     }
 
     override fun refreshAfterRedo() {
-        refreshAfterGameStart()
-        refreshAfterSwitchTurn()
+        val last = rootService.currentGame?.lastPlacedTile?.first
+        if (last != null) {
+            refreshAfterTilePlaced(last)
+        }
     }
 
     override fun refreshAfterUndo() {
-        refreshAfterGameStart()
-        refreshAfterSwitchTurn()
+
     }
 
     override fun refreshAfterSwitchTurn() {
@@ -692,11 +707,15 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Disable elements for network games
         updateInteractionState()
+
+        //Disable/enable undo and redo
+
     }
 
     override fun refreshAfterTileChosen(chosenTile: Tile) {
         val game = rootService.currentGame ?: return
         val currentPlayer = game.players[game.currentPlayer]
+        saveGameButton.isVisible = false
 
         // Initialise player token slots
         playerTokenSlots.clear()
@@ -722,6 +741,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // 2) For first tile: place directly
         if(currentPlayer.playerTileBoard.isEmpty()){
             rootService.playerActionService.placeTile(Coordinate(0,0), chosenTile)
+            saveGameButton.isVisible = true
         } else{
             // we’re in the “place a non-first tile” case
             selectedTile = chosenTile
@@ -776,10 +796,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Refill and save game button
         refillButton.isVisible = false
-        saveGameButton.isVisible = false
 
         // Disable elements for network games
         updateInteractionState()
+
+
     }
 
     override fun refreshAfterTilePlaced(chosenTile: Tile) {
@@ -807,6 +828,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Save game button (local games)
         saveGameButton.isVisible = !isNetworkGame
+
+
     }
 
     override fun refreshAfterSelectionTrackFilled() {
@@ -849,6 +872,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
 
         // Disable elements for network games
         updateInteractionState()
+
     }
 
     override fun refreshConnectionState(state: ConnectionState) {
@@ -1016,5 +1040,6 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
             lbl.isDisabled = !allowInteraction || overlayActive
         }
     }
+
 
 }
