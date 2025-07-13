@@ -344,7 +344,7 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
 
         onAllRefreshables {
             refreshAfterGameStart()
-            refreshAfterSwitchTurn()
+            //refreshAfterSwitchTurn()
         }
     }
 

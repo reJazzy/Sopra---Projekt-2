@@ -724,6 +724,8 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val currentPlayer = game.players[game.currentPlayer]
         saveGameButton.isVisible = false
 
+        currentPlayerLabel.text = "test"
+
         // Initialise player token slots
         playerTokenSlots.clear()
         game.players.forEach { player -> playerTokenSlots += player.travelledDistance }
