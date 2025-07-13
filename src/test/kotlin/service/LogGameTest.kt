@@ -12,6 +12,9 @@ import kotlin.test.*
 class LogGameTest {
     private lateinit var rootService: RootService
 
+    /**
+     * setting up a test game
+     */
     @BeforeTest
     fun setUpGame() {
         rootService = RootService()
