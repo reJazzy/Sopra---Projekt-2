@@ -507,7 +507,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
                 }
             }
         }
-        game.players.forEach { player -> updatePlayerTileBoardGrid(player) }
+        //game.players.forEach { player -> updatePlayerTileBoardGrid(player) }
 
         // Place 12 tiles around the moon wheel
         game.moonWheel.slots.forEachIndexed { index, tile -> tile?.let { actualTile ->
