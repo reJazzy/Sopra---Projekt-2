@@ -226,7 +226,6 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             file.appendText("startMarker ${game.currentState}\n")
             file.appendText(json + "\n")
             file.appendText("endMarker ${game.currentState}\n")
-            // game.undoneTurn = false
         }
     }
 
@@ -330,14 +329,10 @@ class GameService(private val rootService: RootService) : AbstractRefreshingServ
             ))
         }
 
-        game.savedState = entry.savedState
+        if (!calledByUndo) { game.savedState = entry.savedState }
         game.currentState = entry.currentState
         game.currentPlayer = entry.currentPlayer
-        if (calledByUndo){
-            game.undoneTurn = true
-        }else{
-            game.undoneTurn = entry.undoneTurn
-        }
+        if (!calledByUndo) { game.undoneTurn = entry.undoneTurn }
         game.players = players
         game.moonWheel = entry.moonWheel
         game.drawPile = entry.drawPile.toMutableList()
