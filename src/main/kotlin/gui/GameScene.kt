@@ -524,11 +524,11 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         addComponents(meepleView)
 
         // Place player tokens
-        val base = moonFaceSlots[meeplePos * 2]
         val tokenVis = game.players.mapIndexed { index, player ->
+            val base = moonFaceSlots[player.travelledDistance]
             TokenView(posX = base.xCoord - TOKEN_SIZE/2 + index * 3.0, posY = base.yCoord - TOKEN_SIZE/2 + index * 3.0,
                 width = TOKEN_SIZE, height = TOKEN_SIZE, visual = tokenVisuals[player.playerColor] ?: return
-            ).apply { isDisabled = true }.also { playerTokenSlots += meeplePos }
+            ).apply { isDisabled = true }.also { playerTokenSlots += player.travelledDistance }
         }
         tokenVis.asReversed().forEach { addComponents(it) }
         playerTokenViews += tokenVis
