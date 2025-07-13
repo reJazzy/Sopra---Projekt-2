@@ -235,6 +235,7 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         width = 45, height = 45,
         visual = ImageVisual("gameScene/saveGameButton.png")
     ).apply {
+        isVisible = false
         onMouseClicked = {
             rootService.gameService.saveGame()
             showStatusMessage("Game Saved")
@@ -767,8 +768,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         // 5) Re-add the meeple **after** the tiles so it stays on top
         addComponents(meepleView)
 
-        // Refill button
+        // Refill and save game button
         refillButton.isVisible = false
+        saveGameButton.isVisible = false
 
         // Disable elements for network games
         updateInteractionState()
@@ -796,6 +798,9 @@ class GameScene(private val rootService: RootService) : BoardGameScene(width = 1
         val isNetworkGame = rootService.networkService.client != null
         val isMyTurn = currentPlayer.name == rootService.networkService.client?.playerName
         switchTurnButton.isVisible = !isNetworkGame || isMyTurn
+
+        // Save game button (local games)
+        saveGameButton.isVisible = !isNetworkGame
     }
 
     override fun refreshAfterSelectionTrackFilled() {
